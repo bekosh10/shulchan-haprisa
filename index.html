@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="297">
+<meta name="app-version" content="298">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -1341,7 +1341,8 @@ function placeGrid(sh,it,count,fillMode){const cols=Math.max(1,it.cols|0);if(cou
   return made}
 /* jumpers: card + stem + hanger bar. Fixed interlock: one upright, one 180°, stems between bars */
 function isJmp(it){return!!(it&&it.jmp&&isShape(it))}
-function jmpGeo(it){const P=netPolys(it,{x:0,y:0,rot:0,fx:false,fy:false});let poly=null,ar=0;for(const q of P){const v=Math.abs(polyArea(q));if(v>ar){ar=v;poly=q}}if(!poly)return null;
+function jmpGeo(it){const g=jmpGeo0(it,0);if(g)return g;const h=jmpGeo0(it,90);if(h){h.rU=(h.rU+90)%360;return h}return null}
+function jmpGeo0(it,rot0){const P=netPolys(it,{x:0,y:0,rot:rot0,fx:false,fy:false});let poly=null,ar=0;for(const q of P){const v=Math.abs(polyArea(q));if(v>ar){ar=v;poly=q}}if(!poly)return null;
   const bb=polysBB([poly]);const W=bb.x1-bb.x0,L=bb.y1-bb.y0;const st=0.1;const ext=[];
   for(let y=bb.y0+st/2;y<bb.y1;y+=st){let a=Infinity,b=-Infinity;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[x1,y1]=poly[i],[x2,y2]=poly[j];if((y1>y)!==(y2>y)){const x=x1+(y-y1)*(x2-x1)/(y2-y1);if(x<a)a=x;if(x>b)b=x}}ext.push(b>a?[a,b]:null)}
   const wide=e=>e&&e[1]-e[0]>W*0.5;let t=0;while(t<ext.length&&wide(ext[t]))t++;let u=0;while(u<ext.length&&wide(ext[ext.length-1-u]))u++;
@@ -1498,7 +1499,7 @@ function fromRows(rows){const res={G:[],S:[],L:[]},skipped=[];let topic='ללא 
   for(const r of rows){if(/={3,}/.test(r.desc)){topic=cleanHeader(r.desc)||topic;continue}
     const k=kindOfText(r.desc);if(!k){if(r.qty)skipped.push(r.desc);continue}if(!r.qty)continue;
     /* the design's own name in the line (e.g. 'גמפר פולי גודל 13/13 - קונסולות'): what is left after the product words */
-    const own=r.desc.replace(/ג['׳`]?\s?מפר|גאמפר|פס\s*מדף/g,' ').replace(/פולי(פרופילן)?/g,' ').replace(/(גודל|קוטר)\s*[\d.]+(\s*\/\s*[\d.]+)?/g,' ').replace(/[\d.]+\s*\/\s*[\d.]+/g,' ').replace(/\+?\s*פס\s*דו?צ?/g,' ').replace(/[-–—+]/g,' ').replace(/\s+/g,' ').trim();
+    const own=r.desc.replace(/ג['׳`]?\s?מפר|גאמפר|פס\s*מדף/g,' ').replace(/פולי(פרופילן)?/g,' ').replace(/קוטר\s*\+?\s*[\d.]+/g,' ').replace(/(גודל|קוטר)\s*[\d.]+\s*\/\s*[\d.]+/g,' ').replace(/גודל|קוטר/g,' ').replace(/[\d.]+\s*\/\s*[\d.]+/g,' ').replace(/\+?\s*פס\s*דו?צ?/g,' ').replace(/[-–—+]/g,' ').replace(/\s+/g,' ').trim();
     const name=own?(topic==='ללא כותרת'?own:topic+' · '+own):topic;
     const ex=res[k].find(d=>d.name===name);if(ex)ex.qty+=r.qty;else res[k].push({name,qty:r.qty})}
   return{res,skipped}}
@@ -3552,8 +3553,9 @@ function openTG(){const cfg=tgSettings();if(!tgState)tgState={res:{G:[],S:[],L:[
         <ul class="tgrules">
           <li><b>פסי מדף, קצרים וארוכים, תמיד יחד</b> בלייאאוט אחד משותף לכל העיצובים: שתי עמודות של קצרים שוכבים, והארוכים עומדים בצד. הגיליון מודפס כמה פעמים שצריך.</li>
           <li><b>גאמפרים תמיד בגיליונות נפרדים</b>, לעולם לא יחד עם פסי מדף.</li>
-          <li><b>כל הגאמפרים יחד</b> בגיליון אחד, כל עיצוב לפי היחס שלו בכמות, והגיליון מודפס כמה פעמים שצריך.</li>
-          <li><b>גאמפר בכמות גדולה</b>, שממלא לבד לפחות ${cfg.bigSheets} גיליונות מלאים (כולל ספייר), יכול לקבל גיליון משלו, והשארית שלו מצטרפת לגיליון הגאמפרים המשותף (לא לפסי המדף). המערכת בודקת את שתי האפשרויות ובוחרת את זו עם פחות הדפסות. אם שווה, הכל יחד בפריסה אחת.</li>
+          <li><b>גאמפרים לפי עמודות</b> (רגיל וגם 13×13): עמודה = עיצוב אחד, שני טורים משולבים. כל עיצוב מקבל עמודות שלמות, העמודות נכנסות לגיליונות (הגדולות קודם), כל גיליון ×1, והגיליון האחרון מקוצר.</li>
+          <li><b>גאמפר שמכסה 80% מגיליון</b> (בכמות שהוזמנה) מקבל גיליון מלא משלו, ממולא עד הסוף.</li>
+          <li><b>ספייר לגאמפרים:</b> עד 30 → 5, 31–50 → 10, מעל 50 → 15. (לפסי המדף – הספייר שבהגדרות.)</li>
           <li>כמות בכל גיליון = כמות + ספייר, חלקי מספר ההדפסות, מעוגל למעלה. בלי מילוי בעודפים.</li>
           <li>השוליים נמדדים עד קו החיתוך (Griffin: 1 / 2 למטה / 1 / 1), והפריסה ממורכזת בשטח שבין השוליים.</li>
         </ul></details>
@@ -3580,6 +3582,50 @@ function openTG(){const cfg=tgSettings();if(!tgState)tgState={res:{G:[],S:[],L:[
     if(t==='pasteGo'){const v=$('[data-tg=paste]',ov).value;if(!v.trim()){st.msg='התיבה ריקה. הדביקי קודם את הטקסט של ההזמנה.';st.err=1;draw();return}load(TG.parseText(v));return}
     if(t==='build'){const r=tgBuild(st,cfg);if(r.ok)close();else{st.msg=r.msg;st.err=1;draw()}}});
   draw()}
+/* ==================== Tor jumpers by columns (rules 04.12.2026) ====================
+   - spare: up to 30 → +5, 31–50 → +10, above → +15
+   - an order that covers ≥80% of a full jumper sheet gets full sheets of its own (printed ×N)
+   - the rest: one design per column (two interlocking rows of jumpers), whole columns only,
+     columns packed into sheets (biggest first), every such sheet ×1, the last one shortened */
+function tgSpare(q){return q<=0?0:q<=30?5:q<=50?10:15}
+function tgJumpers(st,cfg,o){const out={sheets:[],handled:new Set(),qty:{},prints:0};const g=(+cfg.gap||0);
+  const list=st.res.G.map((d,i)=>({d,i,it:itemById(d.iid)})).filter(x=>x.d.qty>0&&x.it&&isShape(x.it));
+  const groups=new Map();for(const x of list){const geo=jmpGeo(x.it);if(!geo)continue;x.geo=geo;const key=Math.round(geo.W/5)+'x'+Math.round(geo.L/5);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)}
+  const aW=(o.W-2*o.ms)/10,aH=(o.H-o.mt-o.mb)/10;
+  const nbCache=new Map();const nbr=(it,r)=>{const k=it.id+'|'+r;if(!nbCache.has(k))nbCache.set(k,polysBB(netPolys(it,{x:0,y:0,rot:r,fx:false,fy:false})));return nbCache.get(k)};
+  for(const[,G]of groups){const geo=G[0].geo;const w=geo.W/10,L=geo.L/10,hc=geo.hc/10,ws=geo.ws/10,wb=geo.wb/10;
+    const P=Math.max(wb+ws+2*g,w+g),s=hc+g,Bh=s+L;
+    /* both directions: columns along the height (stacked across the width) or rows along the width */
+    const dir=(len,across)=>{const n=len>=w?Math.floor((len-w)/(P/2)+1e-9)+1:0;const nb=Math.floor((across+g)/(Bh+g)+1e-9);return{n,nb,cap:n*nb}};
+    const plan=(D)=>{if(!D.n||!D.nb)return null;const full=[],cols=[];
+      for(const x of G){const q=x.d.qty,sp=tgSpare(q);let tot=q+sp;let nf=Math.floor(tot/D.cap);let rem=tot-nf*D.cap;
+        if(q>=0.8*D.cap&&rem<0.8*D.cap&&nf*D.cap>=q+Math.min(5,sp))rem=0;               /* full sheets already cover the order */
+        if(rem>=0.8*D.cap){nf++;rem=0}if(!nf&&q>=0.8*D.cap){nf=1;rem=0}
+        if(nf)full.push({x,n:nf});const nc=Math.ceil(rem/D.n);for(let k=0;k<nc;k++)cols.push(x)}
+      /* columns into sheets: designs with more columns first, a design's columns kept together when they fit */
+      const byD=new Map();for(const x of cols)byD.set(x,(byD.get(x)||0)+1);const order=[...byD].sort((a,b)=>b[1]-a[1]);const bins=[];
+      for(const[x,n]of order){let left=n;while(left>D.nb){const b=[];for(let k=0;k<D.nb;k++)b.push(x);bins.push(b);left-=D.nb}
+        if(left>0){let b=bins.find(b=>D.nb-b.length>=left);if(!b){b=[];bins.push(b)}for(let k=0;k<left;k++)b.push(x)}}
+      const mat=full.reduce((a,f)=>a+f.n,0)+bins.reduce((a,b)=>a+b.length/D.nb,0);const pcs=full.reduce((a,f)=>a+f.n*D.cap,0)+cols.length*D.n;return{D,full,bins,mat,pcs,prints:full.reduce((a,f)=>a+f.n,0)+bins.length}};
+    const V=plan(Object.assign(dir(aH,aW),{v:true})),Hh=plan(Object.assign(dir(aW,aH),{v:false}));
+    const best=[V,Hh].filter(Boolean).sort((a,b)=>a.mat-b.mat||a.prints-b.prints||b.D.cap-a.D.cap||a.pcs-b.pcs)[0];if(!best)continue;
+    for(const x of G)out.handled.add(x.i);
+    const D=best.D;
+    const mkSheet=(bands,qty,short)=>{/* bands: array of design entries, one per column */
+      const nb=bands.length;const usedA=nb*(Bh+g)-g;const usedL=(D.n-1)*P/2+w;
+      let SW=o.W,SH=o.H;if(short){if(D.v)SW=Math.ceil(usedA*10+2*o.ms);else SH=Math.ceil(usedA*10+o.mt+o.mb)}
+      const ns={sid:nid('s'),mediaId:o.m.id,manual:true,placements:[],minLen:0,tgA:{t:Math.max(0,o.mt-o.Bm),b:Math.max(0,o.mb-o.Bm),l:Math.max(0,o.ms-o.Bm),r:Math.max(0,o.ms-o.Bm)}};
+      if(o.ov||short||SW!==o.m.w||SH!==o.m.h)ns.ov={w:SW,h:SH};if(qty>1)ns.qty=qty;
+      const ax=o.ms,ay=o.mt,aw=SW-2*o.ms,ah=SH-o.mt-o.mb;const lenA=D.v?ah/10:aw/10,acrA=D.v?aw/10:ah/10;
+      const u0=(lenA-usedL)/2,v0=(acrA-usedA)/2;
+      bands.forEach((x,bi)=>{const vb=v0+bi*(Bh+g);for(let j=0;j<D.n;j++){const t=j%2?'up':'inv';const u=u0+j*P/2,v=vb+(j%2?s:0);
+        let rot=t==='up'?x.geo.rU:x.geo.rU+180;let X,Y;if(D.v){rot+=270;X=ax+v*10;Y=ay+u*10}else{X=ax+u*10;Y=ay+v*10}
+        rot=((rot%360)+360)%360;const ob=nbr(x.it,rot);ns.placements.push({pid:nid('p'),iid:x.it.id,x:Math.round((X-ob.x0)*1000)/1000,y:Math.round((Y-ob.y0)*1000)/1000,rot,fx:false,fy:false,grid:true});
+        out.qty[x.it.id]=(out.qty[x.it.id]||0)+qty}});
+      return ns};
+    for(const f of best.full){out.sheets.push(mkSheet(Array(D.nb).fill(f.x),f.n,false));out.prints+=f.n}
+    best.bins.forEach(b=>{out.sheets.push(mkSheet(b,1,b.length<D.nb));out.prints++})}
+  return out}
 function tgBuild(st,cfg){
   const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);
   const W=(+cfg.W||m.w/10)*10,H=(+cfg.H||m.h/10)*10;const ov=Math.abs(m.w-W)>0.5||Math.abs(m.h-H)>0.5?{w:W,h:H}:null;const mt=(+cfg.mt||0)*10,mb=(+cfg.mb||0)*10,ms=(+cfg.ms||0)*10;const a={x:ms,y:mt,w:W-2*ms,h:H-mt-mb};let Bm=0;for(const k of['G','S','L'])for(const d of st.res[k]){const it=itemById(d.iid);if(it)Bm=Math.max(Bm,box(it).B)}
@@ -3593,13 +3639,14 @@ function tgBuild(st,cfg){
   Object.assign(TG.SS,dimsOf(sIt,{w:3,l:60}));Object.assign(TG.LS,dimsOf(lIt,{w:3.5,l:99}));
   const spare=Math.max(0,Math.round(+cfg.spare||0));const input={};const byId={};
   for(const k of['G','S','L'])input[k]=st.res[k].map((d,i)=>{const id=k+i;byId[id]={d,k,i};return{id,name:d.name||'ללא שם',qty:d.qty>0?d.qty+spare:0}});
-  const P=TG.plan3({W:a.w/10,H:a.h/10,top:0,gap:+cfg.gap||0,bigSheets:+cfg.bigSheets||3},input);
-  if(!P.sheets.length)return{ok:false,msg:'לא נבנו גיליונות. בדקי את הכמויות ואת גודל הגיליון.'};
+  const J=tgJumpers(st,cfg,{m,W,H,mt,mb,ms,Bm,ov});if(J.handled.size)input.G=input.G.filter(x=>!J.handled.has(byId[x.id].i));
+  const P=(input.G.length+input.S.length+input.L.length)?TG.plan3({W:a.w/10,H:a.h/10,top:0,gap:+cfg.gap||0,bigSheets:+cfg.bigSheets||3},input):{sheets:[]};if(!P.sheets)P.sheets=[];
+  if(!P.sheets.length&&!J.sheets.length)return{ok:false,msg:'לא נבנו גיליונות. בדקי את הכמויות ואת גודל הגיליון.'};
   const GU=TG.GUM;const DM={up:[GU.w,GU.h],inv:[GU.w,GU.h],lie:[GU.h,GU.w],sl:[TG.SS.l,TG.SS.w],ss:[TG.SS.w,TG.SS.l],ll:[TG.LS.l,TG.LS.w],ls:[TG.LS.w,TG.LS.l]};
   snap();
   const groups=[];for(const sh of P.sheets){const g=groups[groups.length-1];if(g&&g.sh===sh)g.n++;else groups.push({sh,n:1})}
   const nbCache=new Map();const nbr=(it,r)=>{const key=it.id+'|'+r;if(!nbCache.has(key))nbCache.set(key,polysBB(netPolys(it,{x:0,y:0,rot:r,fx:false,fy:false})));return nbCache.get(key)};
-  const missing=new Set();const sheets=[];
+  const missing=new Set();const sheets=J.sheets.slice();
   for(const g of groups){const ns={sid:nid('s'),mediaId:m.id,manual:true,placements:[],minLen:0,tgA:{t:Math.max(0,mt-Bm),b:Math.max(0,mb-Bm),l:Math.max(0,ms-Bm),r:Math.max(0,ms-Bm)}};if(ov)ns.ov=Object.assign({},ov);if(g.n>1)ns.qty=g.n;
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const L of g.sh.lanes)for(const q of L.slots){const[w,h]=DM[q.t];x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+w);y1=Math.max(y1,q.y+h)}
     const ox=a.x+((a.w/10-(x1-x0))/2-x0)*10,oy=a.y+((a.h/10-(y1-y0))/2-y0)*10;
@@ -3610,11 +3657,11 @@ function tgBuild(st,cfg){
       ns.placements.push({pid:nid('p'),iid:it.id,x:Math.round((ox+p.x*10-o.x0)*1000)/1000,y:Math.round((oy+p.y*10-o.y0)*1000)/1000,rot,fx:false,fy:false,grid:true})}
     sheets.push(ns)}
   /* items: colour by type, quantity = order + spare */
-  for(const k of['G','S','L'])st.res[k].forEach((d,i)=>{const it=itemById(d.iid);if(!it)return;it.color=TG.PAL[k][i%TG.PAL[k].length];if(d.qty>0)it.qty=d.qty+spare;if(k==='G'&&isShape(it))it.jmp=true;if(k==='G'&&isShape(it))it.space=Math.round((+cfg.gap||0)*100)/10});
+  for(const k of['G','S','L'])st.res[k].forEach((d,i)=>{const it=itemById(d.iid);if(!it)return;it.color=TG.PAL[k][i%TG.PAL[k].length];if(d.qty>0)it.qty=k==='G'&&J.qty[it.id]?J.qty[it.id]:d.qty+spare;if(k==='G'&&isShape(it))it.jmp=true;if(k==='G'&&isShape(it))it.space=Math.round((+cfg.gap||0)*100)/10});
   S.sheets=sheets;S.cur=0;S.sel.clear();syncIsel();
   if(st.orderNo&&!jobName){jobName=st.orderNo;const jn=$('#jobName');if(jn)jn.value=jobName}
   renderAll();if(typeof scheduleSave==='function')scheduleSave();
-  const prints=P.sheets.length;
+  const prints=P.sheets.length+J.prints;
   toast(`נבנו ${sheets.length} לייאאוטים · ${prints} הדפסות${(P.sheets.notes||[]).length?' · ⚠ '+P.sheets.notes.join(', '):''}${missing.size?` · ⚠ חסר קובץ: ${[...missing].join(', ')}`:''}`);
   return{ok:true}}
 
