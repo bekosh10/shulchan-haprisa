@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="288">
+<meta name="app-version" content="289">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -349,7 +349,7 @@ input[type=number]{width:78px;text-align:left;direction:ltr;font-family:var(--f-
 .ctx .sep{height:1px;background:var(--line);margin:4px 2px}
 .ctx .lbl{font-size:11px;color:var(--muted);padding:4px 9px 2px;letter-spacing:.03em}
 
-.tgdlg{width:min(860px,100%)}.tgdlg header{display:flex;justify-content:space-between;align-items:center}.tgsec{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px}.tgsec:last-child{border-bottom:0}.tgsec h4{margin:0}.tgtbl{overflow:auto;max-height:42vh}.tgtbl table{border-collapse:collapse;width:100%;font-size:13px}.tgtbl th,.tgtbl td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.tgtbl input[type=text]{width:100%;min-width:120px}.tgtbl input[type=number]{width:70px}.tgtbl select{max-width:240px}.tgmiss{border-color:#d33!important;color:#d33}.tgsw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}.tgn{font-family:ui-monospace,monospace}.tggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tgerr{color:#c0392b}.tgfile{cursor:pointer;align-self:flex-end}.tgfold>summary{cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tgfold>summary::before{content:'▸';color:var(--muted)}.tgfold[open]>summary::before{content:'▾'}.tgfold>summary h4{display:inline;margin:0}.tgfold[open]>summary{margin-bottom:8px}.tgrules{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:3px;font-size:12.5px;color:var(--muted)}.tgfoot{margin-left:auto;border-color:var(--accent);color:var(--accent);font-weight:600}.tgside{width:100%;justify-content:center;gap:8px;margin-top:8px;display:flex;align-items:center}
+.tgdlg{width:min(860px,100%)}.tgdlg header{display:flex;justify-content:space-between;align-items:center}.tgsec{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px}.tgsec:last-child{border-bottom:0}.tgsec h4{margin:0}.tgtbl{overflow:auto;max-height:42vh}.tgtbl table{border-collapse:collapse;width:100%;font-size:13px}.tgtbl th,.tgtbl td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.tgtbl input[type=text]{width:100%;min-width:120px}.tgtbl input[type=number]{width:70px}.tgtbl select{max-width:240px}.tgmiss{border-color:#d33!important;color:#d33}.tgsw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}.tgn{font-family:ui-monospace,monospace}.tggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tgerr{color:#c0392b}.tgfile{cursor:pointer;align-self:flex-end}.tgfold>summary{cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tgfold>summary::before{content:'▸';color:var(--muted)}.tgfold[open]>summary::before{content:'▾'}.tgfold>summary h4{display:inline;margin:0}.tgfold[open]>summary{margin-bottom:8px}.tgrules{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:3px;font-size:12.5px;color:var(--muted)}.clgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.clcard{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:start;padding:14px 16px;border:2px solid var(--line);border-radius:10px;background:var(--panel,#fff);cursor:pointer;font:inherit;color:inherit}.clcard:hover{border-color:var(--accent)}.clcard b{font-size:16px}.optdrops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.optdrop{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px dashed var(--accent);border-radius:10px;padding:12px;cursor:pointer;text-align:center}.optdrop:hover{background:rgba(123,63,228,.06)}.optok{color:#15803d;font-weight:700;font-size:13px}.optdlg{width:min(980px,100%)}.optdlg .tgtbl td{white-space:normal;vertical-align:top}.tgfoot{margin-left:auto;border-color:var(--accent);color:var(--accent);font-weight:600}.tgside{width:100%;justify-content:center;gap:8px;margin-top:8px;display:flex;align-items:center}
 .modal{position:fixed;inset:0;background:rgba(10,14,16,.45);display:grid;place-items:center;z-index:40;padding:16px}
 .dlg{background:var(--panel);border-radius:12px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .dlg>header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);gap:10px}
@@ -1050,7 +1050,7 @@ const mediaById=id=>S.media.find(m=>m.id===id)||S.media[0];
 const curSheet=()=>S.sheets[S.cur]||null;
 const jobMedia=()=>mediaById(S.active);
 const mediaOf=sh=>{const base=(sh&&sh.mediaId&&S.media.find(m=>m.id===sh.mediaId))||jobMedia();return sh&&sh.ov?Object.assign({},base,sh.ov):base};
-function mkOf(sh){const r=mkOf0(sh);return sh&&sh.dotsOv&&r.on?Object.assign({},r,sh.dotsOv):r}
+function mkOf(sh){const r=mkOf0(sh);return sh&&sh.dotsOv&&(r.on||sh.dotsOv.on)?Object.assign({},r,sh.dotsOv):r}
 function mkOf0(sh){const sb=sh&&S.subs&&subOf(mediaOf(sh));const pid=sh&&(sh.dotsPid||(sb&&sb.dots))||'';if(sh&&!sh.dotsPid&&pid)return mkOf0({dotsPid:pid});if(!sh)return S.marks;
   if(!sh.dotsPid){const d=S.marks.defPid;if(!d)return S.marks;if(d==='none')return Object.assign({},S.marks,{on:false});const q=(S.marks.presets||[]).find(x=>x.id===d);if(!q)return S.marks;const v=presetVals(q);return Object.assign({},S.marks,{fifth:true,dist:0},v,{on:v.on!==false})}
   if(sh.dotsPid==='none')return Object.assign({},S.marks,{on:false});const p=(S.marks.presets||[]).find(x=>x.id===sh.dotsPid);return p?Object.assign({},S.marks,{fifth:true,dist:0},presetVals(p),{on:true}):S.marks}
@@ -3322,10 +3322,10 @@ $('#jobName').addEventListener('change',e=>{jobName=e.target.value.trim();schedu
 $('#jobsBtn').addEventListener('click',async()=>{await flushSave();const idx=(await IDB.get('kv','jobs'))||[];
   const fmtD=t=>{const d=new Date(t);return `${d.getDate()}/${d.getMonth()+1} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
   const pr=modal('העבודות שלי',idx.length?`<input type="search" class="jobsearch" placeholder="חיפוש לפי שם או מספר הזמנה…" aria-label="חיפוש עבודה" dir="auto"><div class="joblist">${idx.map(j=>`<label class="jobrow ${j.id===jobId?'on':''}" data-q="${esc(String(j.name||'').toLowerCase())}"><span><input type="radio" name="job" value="${j.id}" ${j.id===jobId?'checked':''}> <b dir="auto">${esc(j.name)}</b></span><span class="small muted mono">${fmtD(j.updated)}</span><span></span></label>`).join('')}</div><p class="small muted jobnone" hidden>לא נמצאה עבודה בשם הזה.</p><p class="hint">כל עבודה נשמרת אוטומטית בדפדפן הזה עם העמודים, הגיליונות, המדיה והגדרות הסימנים והפריסה. כדי להעביר עבודה למחשב אחר השתמשי ב"שמור לקובץ".</p>`:'<p class="hint">עדיין אין עבודות שמורות.</p>',
-    [{v:'open',label:'פתח',primary:true},{v:'del',label:'מחק עבודה'},{v:'cancel',label:'סגור'},{v:'tg',label:'תור גיבס – פסי מדף וגאמפרים',cls:'tgfoot'}]);
+    [{v:'open',label:'פתח',primary:true},{v:'del',label:'מחק עבודה'},{v:'cancel',label:'סגור'},{v:'tg',label:'לקוחות קבועים',cls:'tgfoot'}]);
   {const box=document.querySelector('.modal .jobsearch');if(box){box.focus();box.addEventListener('input',()=>{const q=box.value.trim().toLowerCase();let n=0;document.querySelectorAll('.modal .jobrow').forEach(r=>{const ok=!q||r.dataset.q.includes(q);r.hidden=!ok;if(ok)n++});const no=document.querySelector('.modal .jobnone');if(no)no.hidden=n>0})}}
   const r=await pr;
-  if(r.v==='tg'){openTG();return}
+  if(r.v==='tg'){openClients();return}
   const id=r.vals.job;if(!id||r.v==='cancel')return;
   if(r.v==='open'&&id!==jobId){busy(true,'פותח עבודה…');const ok=await openSavedJob(id);busy(false);if(ok){await IDB.put('kv','last',id);renderAll();toast('העבודה נפתחה')}}
   if(r.v==='del'){const nidx=idx.filter(j=>j.id!==id);await IDB.put('kv','jobs',nidx);try{IDB.db.transaction('kv','readwrite').objectStore('kv').delete('job:'+id)}catch(e){}
@@ -3601,6 +3601,204 @@ function tgBuild(st,cfg){
   const prints=P.sheets.length;
   toast(`נבנו ${sheets.length} לייאאוטים · ${prints} הדפסות${(P.sheets.notes||[]).length?' · ⚠ '+P.sheets.notes.join(', '):''}${missing.size?` · ⚠ חסר קובץ: ${[...missing].join(', ')}`:''}`);
   return{ok:true}}
+
+/* ==================== לקוחות קבועים · אופטיקנה: order PDF + client xlsx + PDFs -> sheets on a 122 roll ==================== */
+function optSettings(){S.cfg.opt=Object.assign({W:122,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''},S.cfg.opt||{});return S.cfg.opt}
+const OPT=(()=>{
+  const num=v=>{if(typeof v==='number')return isFinite(v)?v:null;const s=String(v==null?'':v).trim().replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)?parseFloat(s):null};
+  const norm=s=>String(s||'').replace(/[״"׳'`]/g,'').replace(/[_\-.,/\\()|+]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  const STOP=new Set(['נייר','מתכתי','pdf','x','עמ','שמש','ראייה','של','עם','ו']);
+  const toks=s=>norm(s).split(' ').filter(t=>t&&!STOP.has(t)&&!/^\d+(\.\d+)?$/.test(t)&&t.length>1);
+  /* how well the words of a table row appear in a file name (0..1) */
+  function nameScore(row,file){const A=toks(row),B=toks(file);if(!A.length||!B.length)return 0;let hit=0;for(const a of A)if(B.some(b=>b===a||(a.length>2&&b.length>2&&(b.includes(a)||a.includes(b)))))hit++;
+    let back=0;for(const b of B)if(A.some(a=>a===b||(a.length>2&&b.length>2&&(b.includes(a)||a.includes(b)))))back++;return(hit/A.length)*0.6+(back/B.length)*0.4}
+  /* ---- tiny zip reader (xlsx) ---- */
+  async function inflate(u8){if(typeof DecompressionStream==='undefined')throw new Error('הדפדפן לא תומך בפתיחת xlsx');const ds=new DecompressionStream('deflate-raw');const out=new Response(new Blob([u8]).stream().pipeThrough(ds));return new Uint8Array(await out.arrayBuffer())}
+  async function unzip(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+    if(e<0)throw new Error('לא קובץ xlsx');const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const td=new TextDecoder();
+    for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+      const name=td.decode(u8.subarray(p+46,p+46+nl));const lnl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true);const st=lo+30+lnl+lxl;files[name]={meth,data:u8.subarray(st,st+csz)};p+=46+nl+xl+cl}
+    return{list:Object.keys(files),async get(name){const f=files[name];if(!f)return null;return f.meth===0?f.data:await inflate(f.data)},async text(name){const b=await this.get(name);return b?td.decode(b):null}}}
+  const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+  const byTag=(d,t)=>Array.from(d.getElementsByTagNameNS('*',t));
+  const resolve=(base,t)=>{if(t.startsWith('/'))return t.slice(1);const parts=base.split('/');parts.pop();for(const s of t.split('/')){if(s==='..')parts.pop();else if(s!=='.')parts.push(s)}return parts.join('/')};
+  async function rels(z,path){const i=path.lastIndexOf('/');const rp=path.slice(0,i)+'/_rels/'+path.slice(i+1)+'.rels';const t=await z.text(rp);const m={};if(t)for(const r of byTag(xml(t),'Relationship'))m[r.getAttribute('Id')]=resolve(path,r.getAttribute('Target'));return m}
+  const colIdx=ref=>{const m=/^([A-Z]+)/.exec(ref||'');let n=0;if(m)for(const ch of m[1])n=n*26+ch.charCodeAt(0)-64;return n-1};
+  async function parseXlsx(u8){const z=await unzip(u8);
+    const ss=[];{const t=await z.text('xl/sharedStrings.xml');if(t)for(const si of byTag(xml(t),'si'))ss.push(byTag(si,'t').map(x=>x.textContent).join(''))}
+    const wbr=await rels(z,'xl/workbook.xml');const wb=xml(await z.text('xl/workbook.xml'));const sh0=byTag(wb,'sheet')[0];
+    const rid=sh0&&(sh0.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh0.getAttribute('r:id'));const sp=(rid&&wbr[rid])||'xl/worksheets/sheet1.xml';
+    const sd=xml(await z.text(sp));const rows={};
+    for(const c of byTag(sd,'c')){const r=c.getAttribute('r');const row=parseInt(/\d+/.exec(r)[0]);const col=colIdx(r);const t=c.getAttribute('t');let v=null;
+      if(t==='s'){const x=byTag(c,'v')[0];v=x?ss[+x.textContent]:null}else if(t==='inlineStr'){v=byTag(c,'t').map(x=>x.textContent).join('')}else{const x=byTag(c,'v')[0];v=x?x.textContent:null;if(t!=='str'&&v!=null&&num(v)!=null)v=num(v)}
+      if(v==null||v==='')continue;(rows[row]=rows[row]||[])[col]=v}
+    /* pictures anchored to rows */
+    const imgs={};const srl=await rels(z,sp);
+    for(const dp of Object.values(srl).filter(p=>/drawings\/drawing\d+\.xml$/.test(p))){const dt=await z.text(dp);if(!dt)continue;const dr=await rels(z,dp);const d=xml(dt);
+      for(const a of byTag(d,'twoCellAnchor').concat(byTag(d,'oneCellAnchor'))){const fr=byTag(a,'from')[0];const bl=byTag(a,'blip')[0];if(!fr||!bl)continue;const rowEl=byTag(fr,'row')[0];if(!rowEl)continue;
+        const r=parseInt(rowEl.textContent)+1;const emb=bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:embed');const mp=dr[emb];if(!mp||!/\.(png|jpe?g)$/i.test(mp))continue;
+        const bytes=await z.get(mp);if(bytes)(imgs[r]=imgs[r]||[]).push(bytes)}}
+    const out=[];
+    for(const rn of Object.keys(rows).map(Number).sort((a,b)=>a-b)){const cells=rows[rn];const nums=[];cells.forEach((v,i)=>{if(typeof v==='number')nums.push(i)});if(nums.length<3)continue;
+      const[ih,iw,iq]=nums;const h=cells[ih],w=cells[iw],qty=Math.round(cells[iq]);if(!(h>0&&w>0))continue;
+      const txt=(from,to)=>cells.slice(from,to).map(v=>typeof v==='string'?v.trim():'').filter(Boolean);
+      const before=txt(1,ih);const after=txt(iw+1,cells.length);
+      out.push({row:rn,name:before[0]||'',alt:before.slice(1).join(' '),h,w,qty:qty>0?qty:0,notes:after.slice(1).join(' · '),allText:before.concat(after).join(' '),imgs:imgs[rn]||[]})}
+    return out}
+  /* ---- order PDF ---- */
+  async function parseOrder(data){const doc=await pdfjsLib.getDocument({data}).promise;let orderNo='',total=0;const lines=[];
+    for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const by={};
+      for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]);const key=Object.keys(by).find(k=>Math.abs(k-y)<=2)??y;(by[key]=by[key]||[]).push(it)}
+      for(const y of Object.keys(by).sort((a,b)=>b-a)){const its=by[y].sort((a,b)=>b.transform[4]-a.transform[4]);const s=its.map(i=>i.str).join(' ');
+        if(!orderNo){const m=/SO\s*(\d{6,})/i.exec(s)||/(\d{6,})\s*SO\b/i.exec(s);if(m)orderNo='SO'+m[1]}
+        const q=/(\d+)\s*יח/.exec(s)||/יח['׳]?\s*(\d+)/.exec(s);const d=/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/.exec(s);
+        if(q&&d){const n=parseInt(q[1]);total+=n;lines.push({text:s,qty:n,a:+d[1],b:+d[2]})}}}
+    return{orderNo,total,lines}}
+  /* ---- picture fingerprints (to tell "with photo" from "graphic only" pages) ---- */
+  async function vec(src){try{const bm=src instanceof Uint8Array?await createImageBitmap(new Blob([src])):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+      const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.drawImage(bm,0,0,20,20);const d=x.getImageData(0,0,20,20).data;const v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11);
+      const m=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length)||1;return v.map(t=>(t-m)/sd)}catch(e){return null}}
+  const corr=(a,b)=>{if(!a||!b)return 0;let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s/a.length};
+  const GRAPHIC=/גרפי|פנימי|ללא תמונה|בלי תמונה/,PHOTO=/עם תמונה|תמונה/;
+  /* match every table row to a page: size first, then the file name, then (in a 2-page file) the page by its picture / words */
+  async function match(rows,items){const tol=0.35;const pages=items.map(it=>{const b=box(it);const f=(S.files[it.fid]||{}).name||it.name;return{it,w:b.netW/10,h:b.netH/10,file:f,fid:it.fid||it.id,page:it.page||0,n:(S.files[it.fid]||{}).pages||1}});
+    for(const p of pages)p.v=await vec(p.it.thumb);
+    const fit=(r,p)=>(Math.abs(p.w-r.w)<=tol&&Math.abs(p.h-r.h)<=tol)||(Math.abs(p.w-r.h)<=tol&&Math.abs(p.h-r.w)<=tol);
+    for(const r of rows){r.v=[];for(const b of r.imgs){const v=await vec(b);if(v)r.v.push(v)}}
+    const pick=(r,name)=>{const cand=pages.filter(p=>fit(r,p));if(!cand.length)return{iid:'',why:'אין קובץ במידה הזו'};
+      const files=[...new Set(cand.map(p=>p.fid))].map(fid=>{const ps=cand.filter(p=>p.fid===fid);return{fid,ps,sc:nameScore(name,ps[0].file)}}).sort((a,b)=>b.sc-a.sc);
+      const f=files[0];let why=files.length>1?(f.sc>files[1].sc?'לפי שם הקובץ':'⚠ כמה קבצים במידה הזו, לבדוק'):'לפי מידה';
+      if(f.ps.length===1)return{iid:f.ps[0].it.id,why};
+      /* several pages in this file: picture first, then words */
+      let best=null;if(r.v.length){const sc=f.ps.map(p=>({p,s:Math.max(...r.v.map(v=>corr(v,p.v)))})).sort((a,b)=>b.s-a.s);if(sc[0].s-sc[1].s>0.08)best=sc[0].p}
+      if(best)return{iid:best.it.id,why:why+' · עמוד לפי התמונה בטבלה'};
+      const txt=r.name+' '+r.alt;
+      if(GRAPHIC.test(txt)||PHOTO.test(txt)){/* client files: page 1 = with photo, last page = graphic */
+        const g=GRAPHIC.test(txt);const pp=f.ps.slice().sort((a,b)=>a.page-b.page);return{iid:(g?pp[pp.length-1]:pp[0]).it.id,why:why+' · עמוד לפי המילה '+(g?'"גרפי/פנימי"':'"תמונה"')}}
+      return{iid:f.ps.slice().sort((a,b)=>a.page-b.page)[0].it.id,why:'⚠ לבחור עמוד'}};
+    for(const r of rows){const m=pick(r,r.name+' '+r.alt);r.iid=m.iid;r.why=m.why}
+    /* "אותו הקובץ של …" – print from that row's file, the quantities add up */
+    for(const r of rows){const m=/אותו\s+ה?קובץ\s+(?:של\s+)?(.+)/.exec(r.allText);if(!m)continue;const ref=m[1];
+      const o=rows.filter(x=>x!==r).map(x=>({x,s:nameScore(x.name+' '+x.alt,ref)})).sort((a,b)=>b.s-a.s)[0];if(o&&o.s>0.3&&o.x.iid){r.iid=o.x.iid;r.why='"אותו הקובץ של" '+(o.x.name||'').trim();r.same=o.x.row}}
+    return rows}
+  /* ---- packing: rectangles, no gap, 0/90 rotation, every copy its own place ---- */
+  function pack(pieces,W,L,order,rule,one){const bins=[];const ps=pieces.slice();
+    const sorts={area:(a,b)=>b.w*b.h-a.w*a.h||a.t-b.t,long:(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h||a.t-b.t,group:(a,b)=>b.ta-a.ta||a.t-b.t||b.w*b.h-a.w*a.h,width:(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||Math.max(b.w,b.h)-Math.max(a.w,a.h)||a.t-b.t};
+    if(sorts[order])ps.sort(sorts[order]);
+    const newBin=()=>({free:[{x:0,y:0,w:W,h:L}],used:[]});
+    const score=(bin,fr,w,h,t)=>{if(rule==='bl')return[fr.y+h,fr.x];if(rule==='bssf'){const a=fr.w-w,b=fr.h-h;return[Math.min(a,b),Math.max(a,b)]}
+      /* contact point: touching edges (sheet edges + other pieces), extra for the same design */
+      let c=0;const x=fr.x,y=fr.y;if(x===0)c+=h;if(y===0)c+=w;if(x+w===W)c+=h;
+      for(const u of bin.used){const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));let k=0;if(u.x+u.w===x||x+w===u.x)k+=ov(y,y+h,u.y,u.y+u.h);if(u.y+u.h===y||y+h===u.y)k+=ov(x,x+w,u.x,u.x+u.w);c+=k*(u.t===t?1.6:1)}
+      return[-c,fr.y+h]};
+    const place=(bin,p)=>{let best=null;for(const fr of bin.free)for(const[w,h,rot]of[[p.w,p.h,0],[p.h,p.w,90]]){if(w>fr.w+1e-6||h>fr.h+1e-6)continue;const s=score(bin,fr,w,h,p.t);if(!best||s[0]<best.s[0]-1e-9||(Math.abs(s[0]-best.s[0])<1e-9&&s[1]<best.s[1]))best={s,x:fr.x,y:fr.y,w,h,rot}}
+      if(!best)return false;const r={x:best.x,y:best.y,w:best.w,h:best.h,rot:best.rot,t:p.t,p};bin.used.push(r);
+      const nf=[];for(const f of bin.free){if(r.x>=f.x+f.w||r.x+r.w<=f.x||r.y>=f.y+f.h||r.y+r.h<=f.y){nf.push(f);continue}
+        if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.w<f.x+f.w)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.h<f.y+f.h)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h})}
+      bin.free=nf.filter((a,i)=>a.w>0.01&&a.h>0.01&&!nf.some((b,j)=>j!==i&&b.x<=a.x&&b.y<=a.y&&b.x+b.w>=a.x+a.w&&b.y+b.h>=a.y+a.h&&(j<i||!(a.x<=b.x&&a.y<=b.y&&a.x+a.w>=b.x+b.w&&a.y+a.h>=b.y+b.h))));return true};
+    if(one){const b=newBin();for(const p of ps)place(b,p);return b.used.length?[{used:b.used,len:Math.max(...b.used.map(u=>u.y+u.h))}]:null}
+    for(const p of ps){if(!((p.w<=W&&p.h<=L)||(p.h<=W&&p.w<=L)))return null;let ok=false;for(const b of bins)if(place(b,p)){ok=true;break}if(!ok){const b=newBin();bins.push(b);if(!place(b,p))return null}}
+    return bins.map(b=>{const len=Math.max(...b.used.map(u=>u.y+u.h));return{used:b.used,len}})}
+  /* sheet by sheet: many tries to fill one full sheet as much as possible, keep the fullest, go on with what is left */
+  function packGreedy(pieces,W,L,tries,seed0){let seed=seed0||777;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};let rest=pieces.slice();const bins=[];
+    while(rest.length){let best=null;
+      for(let k=0;k<tries;k++){const jit=k===0?0:0.45;const key=new Map(rest.map(p=>[p,p.w*p.h*(1+(rnd()*2-1)*jit)]));const ord=rest.slice().sort((a,b)=>key.get(b)-key.get(a));
+        const r=pack(ord,W,L,'keep',k%2?'cp':'bl',true);if(!r)continue;const b=r[0];const ar=b.used.reduce((a,u)=>a+u.w*u.h,0);
+        const sc=ar*1e3-b.len*0.01-new Set(b.used.map(u=>u.t)).size*5;if(!best||sc>best.sc)best={sc,b}}
+      if(!best||!best.b.used.length)return null;bins.push(best.b);const usedSet=new Set(best.b.used.map(u=>u.p));rest=rest.filter(p=>!usedSet.has(p))}
+    /* the last sheet: as short as possible */
+    return bins}
+  function bestPack(pieces,W,L){let best=null;
+    const judge=(r,tag)=>{if(!r)return;const tot=r.reduce((a,b)=>a+b.len,0);const split=r.reduce((a,b)=>a+new Set(b.used.map(u=>u.t)).size,0);const sc=r.length*1e7+tot+split*40;if(!best||sc<best.sc)best={sc,bins:r,tag}};
+    for(const order of['group','area','long','width'])for(const rule of['cp','bl','bssf'])judge(pack(pieces,W,L,order,rule),order+'/'+rule);
+    /* a few hundred shuffled tries (designs kept together, their order shuffled) – keep the best within ~2.5 s */
+    let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};const types=[...new Set(pieces.map(p=>p.t))];const t0=performance.now();
+    for(const sd of[777,4242,9001]){const g=packGreedy(pieces,W,L,40,sd);if(g)judge(g,'greedy')}
+    for(let k=0;k<600&&performance.now()-t0<2500;k++){const pr={};for(const t of types)pr[t]=rnd();const mix=k%3===2;const ps=pieces.map(p=>Object.assign({},p,{ta:mix?rnd():pr[p.t]}));judge(pack(ps,W,L,'group',k%2?'cp':'bl'),'rnd')}
+    return best}
+  return{parseXlsx,parseOrder,match,bestPack,nameScore}})();
+
+/* scale a net page up evenly so every side has at least `B` mm of bleed; the cut stays at the exact net size */
+function optScaleBleed(it,B){if(!it.optBase)it.optBase={sx:it.sx,sy:it.sy,trim:it.trim.slice(),bleed:it.bleed};const o=it.optBase;const[t,r,b,l]=o.trim;
+  const ws=it.ow-l-r,hs=it.oh-t-b;const NW=ws*o.sx,NH=hs*o.sy;const s=Math.max((NW+2*B)/NW,(NH+2*B)/NH);
+  const ws2=ws/s,hs2=hs/s;const dl=(ws-ws2)/2,dt=(hs-hs2)/2;it.sx=o.sx*s;it.sy=o.sy*s;it.trim=[t+dt,r+dl,b+dt,l+dl].map(v=>Math.round(v*10000)/10000);it.bleed=B;it.bleedLock=true;it.cutMode='rect';it.frame=true}
+
+let optState=null;
+function openClients(){optState=null;const ov=document.createElement('div');ov.className='modal';document.body.appendChild(ov);
+  ov.innerHTML=`<div class="dlg tgdlg" role="dialog" aria-modal="true" aria-label="לקוחות קבועים"><header><h2>לקוחות קבועים</h2><button class="btn sm" data-c="x" aria-label="סגירה">✕</button></header><div class="body">
+    <div class="clgrid"><button class="clcard" data-c="tg"><b>תור גיבס</b><span class="small muted">פסי מדף וגאמפרים · מעלים הזמנה (PDF)</span></button>
+    <button class="clcard" data-c="opt"><b>אופטיקנה</b><span class="small muted">מגנטים · הזמנה + טבלת הלקוח + קבצים · גליל 122, כל גיליון ×1</span></button></div></div></div>`;
+  ov.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(e.target===ov){ov.remove();return}if(!b)return;ov.remove();if(b.dataset.c==='tg')openTG();if(b.dataset.c==='opt')openOPT()})}
+function openOPT(){const cfg=optSettings();if(!optState)optState={orderNo:'',order:null,rows:[],xname:'',pdfs:0,pages:0,msg:''};const st=optState;
+  const ov=document.createElement('div');ov.className='modal tgmodal';document.body.appendChild(ov);
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey)};const onKey=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',onKey);
+  const items=()=>S.items.filter(it=>!it.sample);
+  const sizeOf=it=>{const b=box(it);return`${fmt(Math.round(b.netW)/10)}×${fmt(Math.round(b.netH)/10)}`};
+  const medOpts=()=>{syncMedia();const cur=cfg.media&&S.media.some(m=>m.id===cfg.media)?cfg.media:S.active;return S.media.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')};
+  const totals=()=>{const t={};for(const r of st.rows)if(r.iid&&r.qty>0)t[r.iid]=(t[r.iid]||0)+r.qty;return t};
+  const draw=()=>{const T=totals();const sum=Object.values(T).reduce((a,b)=>a+b,0);const rowsSum=st.rows.reduce((a,r)=>a+(r.qty||0),0);
+    const itOpts=r=>{const tol=0.35;const fit=it=>{const b=box(it);const w=b.netW/10,h=b.netH/10;return(Math.abs(w-r.w)<=tol&&Math.abs(h-r.h)<=tol)||(Math.abs(w-r.h)<=tol&&Math.abs(h-r.w)<=tol)};
+      const its=items().slice().sort((a,b)=>fit(b)-fit(a));return`<option value="">— אין —</option>`+its.map(it=>`<option value="${it.id}" ${r.iid===it.id?'selected':''}>${fit(it)?'':'≠ '}${esc(it.name)} · ${sizeOf(it)}</option>`).join('')};
+    const rws=st.rows.map((r,i)=>`<tr><td dir="auto">${esc(r.name)}${r.alt?` <span class="small muted">${esc(r.alt)}</span>`:''}${r.notes?`<div class="small muted" style="white-space:normal;max-width:260px">${esc(r.notes)}</div>`:''}</td><td class="tgn">${fmt(r.h)}×${fmt(r.w)}</td><td><input type="number" min="0" data-o="qty" data-i="${i}" value="${r.qty}"></td><td><select data-o="iid" data-i="${i}" class="${r.iid?'':'tgmiss'}">${itOpts(r)}</select><div class="small ${/⚠/.test(r.why||'')?'tgerr':'muted'}">${esc(r.why||'')}</div></td></tr>`).join('');
+    const sumRows=Object.entries(T).map(([id,n])=>{const it=itemById(id);return it?`<li>${esc(it.name)} · ${sizeOf(it)} ס״מ · <b>${n}</b></li>`:''}).join('');
+    const ordTot=st.order?st.order.total:0;
+    ov.innerHTML=`<div class="dlg tgdlg optdlg" role="dialog" aria-modal="true" aria-label="אופטיקנה"><header><h2>אופטיקנה · עבודה חדשה</h2><button class="btn sm" data-o="x" aria-label="סגירה">✕</button></header><div class="body">
+      <section class="tgsec"><div class="optdrops">
+        <label class="optdrop"><b>1. הזמנת עבודה</b><span class="small muted">PDF (SO…)</span>${st.order?`<span class="optok">✓ ${esc(st.orderNo||'נקראה')} · ${ordTot} יח׳</span>`:''}<input type="file" accept="application/pdf,.pdf" data-o="order" hidden></label>
+        <label class="optdrop"><b>2. טבלת הלקוח</b><span class="small muted">xlsx</span>${st.xname?`<span class="optok">✓ ${st.rows.length} שורות</span>`:''}<input type="file" accept=".xlsx" data-o="xlsx" hidden></label>
+        <label class="optdrop"><b>3. קובצי העבודה</b><span class="small muted">כל ה-PDF יחד</span>${st.pdfs?`<span class="optok">✓ ${st.pdfs} קבצים · ${st.pages} עמודים</span>`:''}<input type="file" accept="application/pdf,.pdf" multiple data-o="pdfs" hidden></label></div>
+        <p class="hint">העלאת הקבצים פותחת עבודה חדשה (העבודה הנוכחית נשמרת ב"העבודות שלי"). אפשר להוסיף קבצים בכמה פעמים.</p>
+        ${st.msg?`<p class="hint ${st.err?'tgerr':''}">${esc(st.msg)}</p>`:''}</section>
+      ${st.rows.length?`<section class="tgsec"><h4>שורות בטבלה והקובץ של כל אחת</h4><div class="tgtbl"><table><thead><tr><th>שורה בטבלה</th><th>גובה×רוחב</th><th>כמות</th><th>קובץ / עמוד</th></tr></thead><tbody>${rws}</tbody></table></div>
+        <div class="row" style="gap:6px"><button class="btn sm" data-o="rematch">התאמה מחדש</button></div>
+        <details><summary>סיכום לפי קובץ: ${sum} יח׳${ordTot?` · בהזמנה ${ordTot}`:''}${ordTot&&ordTot!==rowsSum?' <span class="tgerr">⚠ הכמות בטבלה שונה מההזמנה</span>':''}</summary><ul class="small">${sumRows}</ul></details></section>`:''}
+      <section class="tgsec"><details class="tgfold"><summary><h4>הגדרות</h4><span class="hint">גליל ${fmt(+cfg.W)} · עד ${fmt(+cfg.Lmax)} אורך · שוליים ${cfg.mt}/${cfg.mb}/${cfg.ms} · גלישה ${cfg.bleed} מ״מ</span></summary><div class="tggrid">
+        <label class="field">חומר<select data-o="media">${medOpts()}</select></label><label class="field">רוחב גליל (ס״מ)<input type="number" step="0.1" data-o="W" value="${cfg.W}"></label><label class="field">אורך מקסימלי (ס״מ)<input type="number" step="1" data-o="Lmax" value="${cfg.Lmax}"></label>
+        <label class="field">שוליים למעלה (ס״מ)<input type="number" step="0.1" data-o="mt" value="${cfg.mt}"></label><label class="field">שוליים למטה (ס״מ)<input type="number" step="0.1" data-o="mb" value="${cfg.mb}"></label><label class="field">שוליים בצדדים (ס״מ)<input type="number" step="0.1" data-o="ms" value="${cfg.ms}"></label>
+        <label class="field">גלישה (מ״מ)<input type="number" step="0.5" data-o="bleed" value="${cfg.bleed}"></label></div>
+        <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
+      </div><footer><button class="btn primary" data-o="build" ${sum?'':'disabled'}>בנה עבודה</button><button class="btn" data-o="x">ביטול</button></footer></div>`};
+  const doMatch=async()=>{if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its)};
+  ov.addEventListener('change',async e=>{const t=e.target.dataset.o;if(!t)return;const i=+e.target.dataset.i;
+    try{
+    if(t==='order'){const f=e.target.files[0];if(!f)return;st.msg='קוראת את ההזמנה…';st.err=0;draw();const o=await OPT.parseOrder(new Uint8Array(await f.arrayBuffer()));st.order=o;st.orderNo=o.orderNo;st.msg=o.lines.length?`בהזמנה ${o.lines.length} שורות, ${o.total} יח׳.`:'לא מצאתי שורות עם כמות בהזמנה.';st.err=!o.lines.length;draw();return}
+    if(t==='xlsx'){const f=e.target.files[0];if(!f)return;st.msg='קוראת את הטבלה…';st.err=0;draw();st.rows=await OPT.parseXlsx(new Uint8Array(await f.arrayBuffer()));st.xname=f.name;await doMatch();st.msg=st.rows.length?`בטבלה ${st.rows.length} שורות, ${st.rows.reduce((a,r)=>a+r.qty,0)} יח׳.`:'לא מצאתי בטבלה שורות עם גובה, רוחב וכמות.';st.err=!st.rows.length;draw();return}
+    if(t==='pdfs'){const fs=Array.from(e.target.files||[]).filter(f=>/\.pdf$/i.test(f.name));if(!fs.length)return;
+      if(!st.fresh){await flushSave();jobId=newJobId();jobName=st.orderNo?st.orderNo.replace(/^SO/i,'')+'_Opticana':'';$('#jobName').value=jobName;S.items=[];S.sheets=[];S.files={};S.cur=0;S.sel.clear();S.isel.clear();hist=[];fut=[];st.fresh=true;st.pdfs=0;st.pages=0}
+      let pages=0,bad=[];for(const f of fs){busy(true,`קורא את ${f.name}…`);try{const m=await addPdf(f);m.forEach(it=>{delete it._raw;it.cutMode='rect';it.frame=true});pages+=m.length}catch(err){bad.push(f.name)}}
+      busy(false);st.pdfs+=fs.length-bad.length;st.pages+=pages;renderAll();await doMatch();st.msg=bad.length?`לא הצלחתי לקרוא: ${bad.join(', ')}`:'';st.err=!!bad.length;draw();return}
+    }catch(err){busy(false);st.msg='לא הצלחתי לקרוא את הקובץ: '+(err&&err.message||err);st.err=1;draw();return}
+    if(t==='qty'){st.rows[i].qty=Math.max(0,parseInt(e.target.value)||0);draw();return}
+    if(t==='iid'){st.rows[i].iid=e.target.value;st.rows[i].why='נבחר ידנית';draw();return}
+    if(t==='media'){cfg.media=e.target.value;saveSettings();return}
+    if(['W','Lmax','mt','mb','ms','bleed'].includes(t)){cfg[t]=Math.max(0,parseFloat(e.target.value)||0);saveSettings();draw();return}});
+  ov.addEventListener('click',async e=>{const b=e.target.closest('[data-o]');if(e.target===ov){close();return}if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const t=b.dataset.o;
+    if(t==='x'){close();return}
+    if(t==='rematch'){await doMatch();draw();return}
+    if(t==='build'){const r=optBuild(st,cfg);if(r.ok)close();else{st.msg=r.msg;st.err=1;draw()}}});
+  draw()}
+function optMarks(){const T=textMarks();for(const[id,pos,dy]of[['opt_top','tc',6],['opt_bot','bc',6]]){if(!T.some(t=>t.id===id))T.push({id,text:'<job.name> · <sheet.index>/<sheet.count>',pos,dx:0,dy,size:22,on:false,name:'אופטיקנה'})}}
+function optBuild(st,cfg){const T={};for(const r of st.rows)if(r.iid&&r.qty>0)T[r.iid]=(T[r.iid]||0)+r.qty;const ids=Object.keys(T).filter(id=>itemById(id));if(!ids.length)return{ok:false,msg:'אין שורות עם קובץ וכמות.'};
+  const W=(+cfg.W||122)*10,L=(+cfg.Lmax||295)*10,mt=(+cfg.mt||0)*10,mb=(+cfg.mb||0)*10,ms=(+cfg.ms||0)*10,B=Math.max(0,+cfg.bleed||0);const aw=W-2*ms,al=L-mt-mb;
+  snap();
+  for(const it of S.items){if(T[it.id]){optScaleBleed(it,B);it.qty=T[it.id]}else it.qty=0}
+  const pieces=[];let ti=0;for(const id of ids){const it=itemById(id);const b=box(it);ti++;for(let k=0;k<T[id];k++)pieces.push({id,w:Math.round(b.netW*100)/100,h:Math.round(b.netH*100)/100,t:ti,ta:b.netW*b.netH*T[id]})}
+  const tooBig=ids.filter(id=>{const b=box(itemById(id));return!((b.netW<=aw&&b.netH<=al)||(b.netH<=aw&&b.netW<=al))});
+  if(tooBig.length)return{ok:false,msg:'לא נכנס בגליל: '+tooBig.map(id=>itemById(id).name).join(', ')};
+  const P=OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
+  const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);optMarks();
+  const others={};for(const t of textMarks())others[t.id]=t.id==='opt_top'||t.id==='opt_bot';
+  const sheets=P.bins.map(bin=>{const usedW=Math.max(...bin.used.map(u=>u.x+u.w));const ox=ms+(aw-usedW)/2;const len=Math.ceil(bin.len+mt+mb);
+    const ns={sid:nid('s'),mediaId:m.id,manual:true,opt:true,placements:[],minLen:0,ov:{type:'sheet',w:W,h:len},tgA:{t:Math.max(0,mt-B),b:Math.max(0,mb-B),l:Math.max(0,ms-B),r:Math.max(0,ms-B)},
+      dotsOv:{on:true,ref:'edge',o:10,d:6,f:50,dir:'h',corner:'BR',fifth:true,dist:0,clear:2},tmOn:Object.assign({},others)};
+    for(const u of bin.used){const it=itemById(u.p.id);const b=box(it);const rot=Math.abs(b.netW-u.w)<0.5&&Math.abs(b.netH-u.h)<0.5?0:90;const o=polysBB(netPolys(it,{x:0,y:0,rot,fx:false,fy:false}));
+      ns.placements.push({pid:nid('p'),iid:it.id,x:Math.round((ox+u.x-o.x0)*1000)/1000,y:Math.round((mt+u.y-o.y0)*1000)/1000,rot,fx:false,fy:false})}
+    return ns});
+  S.sheets=sheets;S.cur=0;S.sel.clear();syncIsel();
+  if(!jobName&&st.orderNo){jobName=st.orderNo.replace(/^SO/i,'')+'_Opticana';const jn=$('#jobName');if(jn)jn.value=jobName}
+  renderAll();if(typeof scheduleSave==='function')scheduleSave();
+  const n=pieces.length,area=pieces.reduce((a,p)=>a+p.w*p.h,0),mat=sheets.reduce((a,s)=>a+s.ov.w*s.ov.h,0);
+  toast(`נבנו ${sheets.length} גיליונות · ${n} עמודים · כל גיליון ×1 · ניצול חומר ${Math.round(area/mat*100)}%`);return{ok:true}}
 
 
 /* ---------- rectangles: background / frame shapes on the sheet (print only) ---------- */
