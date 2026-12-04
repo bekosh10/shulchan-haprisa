@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="298">
+<meta name="app-version" content="299">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3553,7 +3553,7 @@ function openTG(){const cfg=tgSettings();if(!tgState)tgState={res:{G:[],S:[],L:[
         <ul class="tgrules">
           <li><b>פסי מדף, קצרים וארוכים, תמיד יחד</b> בלייאאוט אחד משותף לכל העיצובים: שתי עמודות של קצרים שוכבים, והארוכים עומדים בצד. הגיליון מודפס כמה פעמים שצריך.</li>
           <li><b>גאמפרים תמיד בגיליונות נפרדים</b>, לעולם לא יחד עם פסי מדף.</li>
-          <li><b>גאמפרים לפי עמודות</b> (רגיל וגם 13×13): עמודה = עיצוב אחד, שני טורים משולבים. כל עיצוב מקבל עמודות שלמות, העמודות נכנסות לגיליונות (הגדולות קודם), כל גיליון ×1, והגיליון האחרון מקוצר.</li>
+          <li><b>גאמפרים לפי עמודות</b> (רגיל וגם 13×13): עמודה = עיצוב אחד, שני טורים משולבים, לאורך הצד הקצר (118) והעמודות זו ליד זו לאורך הצד הארוך. כל עיצוב מקבל עמודות שלמות, העמודות נכנסות לגיליונות (הגדולות קודם), כל גיליון ×1, והגיליון האחרון מקוצר.</li>
           <li><b>גאמפר שמכסה 80% מגיליון</b> (בכמות שהוזמנה) מקבל גיליון מלא משלו, ממולא עד הסוף.</li>
           <li><b>ספייר לגאמפרים:</b> עד 30 → 5, 31–50 → 10, מעל 50 → 15. (לפסי המדף – הספייר שבהגדרות.)</li>
           <li>כמות בכל גיליון = כמות + ספייר, חלקי מספר ההדפסות, מעוגל למעלה. בלי מילוי בעודפים.</li>
@@ -3597,21 +3597,22 @@ function tgJumpers(st,cfg,o){const out={sheets:[],handled:new Set(),qty:{},print
     const P=Math.max(wb+ws+2*g,w+g),s=hc+g,Bh=s+L;
     /* both directions: columns along the height (stacked across the width) or rows along the width */
     const dir=(len,across)=>{const n=len>=w?Math.floor((len-w)/(P/2)+1e-9)+1:0;const nb=Math.floor((across+g)/(Bh+g)+1e-9);return{n,nb,cap:n*nb}};
-    const plan=(D)=>{if(!D.n||!D.nb)return null;const full=[],cols=[];
-      for(const x of G){const q=x.d.qty,sp=tgSpare(q);let tot=q+sp;let nf=Math.floor(tot/D.cap);let rem=tot-nf*D.cap;
-        if(q>=0.8*D.cap&&rem<0.8*D.cap&&nf*D.cap>=q+Math.min(5,sp))rem=0;               /* full sheets already cover the order */
-        if(rem>=0.8*D.cap){nf++;rem=0}if(!nf&&q>=0.8*D.cap){nf=1;rem=0}
-        if(nf)full.push({x,n:nf});const nc=Math.ceil(rem/D.n);for(let k=0;k<nc;k++)cols.push(x)}
-      /* columns into sheets: designs with more columns first, a design's columns kept together when they fit */
-      const byD=new Map();for(const x of cols)byD.set(x,(byD.get(x)||0)+1);const order=[...byD].sort((a,b)=>b[1]-a[1]);const bins=[];
-      for(const[x,n]of order){let left=n;while(left>D.nb){const b=[];for(let k=0;k<D.nb;k++)b.push(x);bins.push(b);left-=D.nb}
-        if(left>0){let b=bins.find(b=>D.nb-b.length>=left);if(!b){b=[];bins.push(b)}for(let k=0;k<left;k++)b.push(x)}}
-      const mat=full.reduce((a,f)=>a+f.n,0)+bins.reduce((a,b)=>a+b.length/D.nb,0);const pcs=full.reduce((a,f)=>a+f.n*D.cap,0)+cols.length*D.n;return{D,full,bins,mat,pcs,prints:full.reduce((a,f)=>a+f.n,0)+bins.length}};
-    const V=plan(Object.assign(dir(aH,aW),{v:true})),Hh=plan(Object.assign(dir(aW,aH),{v:false}));
-    const best=[V,Hh].filter(Boolean).sort((a,b)=>a.mat-b.mat||a.prints-b.prints||b.D.cap-a.D.cap||a.pcs-b.pcs)[0];if(!best)continue;
+    /* full sheets: the direction that holds most; columns: always along the short side (118), side by side along the long one – one design per column (rule 4) */
+    const V=Object.assign(dir(aH,aW),{v:true}),Hh=Object.assign(dir(aW,aH),{v:false});
+    const Df=[V,Hh].filter(d=>d.cap>0).sort((a,b)=>b.cap-a.cap)[0];const Ds=aH<=aW?V:Hh;const Dc=Ds.cap>0?Ds:Df;if(!Df||!Dc)continue;
+    const full=[],cols=[];
+    for(const x of G){const q=x.d.qty,sp=tgSpare(q);const tot=q+sp;let nf=Math.floor(tot/Df.cap);let rem=tot-nf*Df.cap;
+      if(rem>=0.8*Df.cap){nf++;rem=0}
+      if(!nf&&q>=0.8*Df.cap){nf=1;rem=0}
+      if(nf&&nf*Df.cap>=q+Math.min(5,sp))rem=0;               /* full sheets already cover the order */
+      if(nf)full.push({x,n:nf});const nc=Math.ceil(Math.max(0,rem)/Dc.n);for(let k=0;k<nc;k++)cols.push(x)}
+    /* columns into sheets: designs with more columns first; a design stays in one sheet when it fits */
+    const byD=new Map();for(const x of cols)byD.set(x,(byD.get(x)||0)+1);const bins=[];
+    for(const[x,n]of[...byD].sort((a,b)=>b[1]-a[1])){let left=n;while(left>Dc.nb){const b=[];for(let k=0;k<Dc.nb;k++)b.push(x);bins.push(b);left-=Dc.nb}
+      if(left>0){let b=bins.find(b=>Dc.nb-b.length>=left);if(!b){b=[];bins.push(b)}for(let k=0;k<left;k++)b.push(x)}}
     for(const x of G)out.handled.add(x.i);
-    const D=best.D;
-    const mkSheet=(bands,qty,short)=>{/* bands: array of design entries, one per column */
+    const best={full,bins};
+    const mkSheet=(D,bands,qty,short)=>{/* bands: array of design entries, one per column */
       const nb=bands.length;const usedA=nb*(Bh+g)-g;const usedL=(D.n-1)*P/2+w;
       let SW=o.W,SH=o.H;if(short){if(D.v)SW=Math.ceil(usedA*10+2*o.ms);else SH=Math.ceil(usedA*10+o.mt+o.mb)}
       const ns={sid:nid('s'),mediaId:o.m.id,manual:true,placements:[],minLen:0,tgA:{t:Math.max(0,o.mt-o.Bm),b:Math.max(0,o.mb-o.Bm),l:Math.max(0,o.ms-o.Bm),r:Math.max(0,o.ms-o.Bm)}};
@@ -3623,8 +3624,8 @@ function tgJumpers(st,cfg,o){const out={sheets:[],handled:new Set(),qty:{},print
         rot=((rot%360)+360)%360;const ob=nbr(x.it,rot);ns.placements.push({pid:nid('p'),iid:x.it.id,x:Math.round((X-ob.x0)*1000)/1000,y:Math.round((Y-ob.y0)*1000)/1000,rot,fx:false,fy:false,grid:true});
         out.qty[x.it.id]=(out.qty[x.it.id]||0)+qty}});
       return ns};
-    for(const f of best.full){out.sheets.push(mkSheet(Array(D.nb).fill(f.x),f.n,false));out.prints+=f.n}
-    best.bins.forEach(b=>{out.sheets.push(mkSheet(b,1,b.length<D.nb));out.prints++})}
+    for(const f of best.full){out.sheets.push(mkSheet(Df,Array(Df.nb).fill(f.x),f.n,false));out.prints+=f.n}
+    best.bins.forEach(b=>{out.sheets.push(mkSheet(Dc,b,1,b.length<Dc.nb));out.prints++})}
   return out}
 function tgBuild(st,cfg){
   const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);
