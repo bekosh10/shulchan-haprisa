@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="289">
+<meta name="app-version" content="290">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3225,6 +3225,8 @@ const newJobId=()=>'j'+Date.now().toString(36)+Math.random().toString(36).slice(
 function jobData(){return{v:3,id:jobId,name:jobName,path:jobPath||undefined,updated:Date.now(),uid,nextNo:S.nextNo,cur:S.cur,items:S.items.map(it=>{const o=Object.assign({},it);delete o._raw;return o}),sheets:S.sheets,
   settings:{subsAll:(S.subs||[]).filter(b=>S.media.some(m=>m.sub===b.id&&(m.id===S.active||S.sheets.some(x=>x.mediaId===m.id)))),mediaAll:S.media.filter(m=>m.id===S.active||S.sheets.some(x=>x.mediaId===m.id)),media:mediaById(S.active),marks:S.marks,nest:S.nest,cfg:S.cfg,dpi:S.dpi,spotMap:S.spotMap}}}
 function scheduleSave(){if(!booted)return;clearTimeout(saveT);saveT=setTimeout(async()=>{if(!IDB.db)return;
+  /* an empty job with no name is not saved (it used to fill "העבודות שלי" with "עבודה ללא שם") */
+  if(!S.items.length&&!S.sheets.length&&!jobName)return;
   for(const fid of Object.keys(S.files))if(!savedF.has(fid)){if(await IDB.put('files',fid,S.files[fid]))savedF.add(fid)}
   if(!jobId)jobId=newJobId();const d0=jobData();const idx=(await IDB.get('kv','jobs'))||[];const row={id:jobId,name:jobName||'עבודה ללא שם',updated:d0.updated,media:mediaById(S.active).name,count:S.items.length,sheets:S.sheets.length};
   const k=idx.findIndex(r=>r.id===jobId);if(k>=0)idx[k]=row;else idx.unshift(row);await IDB.put('kv','jobs',idx);await IDB.put('kv','last',jobId);
@@ -3265,7 +3267,10 @@ $('#saveJob').addEventListener('click',async()=>{if(!jobName){saveAsJob();return
 {const mb=$('#setMenuBtn'),mm=$('#setMenu');const close=()=>{mm.hidden=true;mb.setAttribute('aria-expanded','false')};
   mb.addEventListener('click',e=>{e.stopPropagation();mm.hidden=!mm.hidden;mb.setAttribute('aria-expanded',String(!mm.hidden))});
   mm.addEventListener('click',()=>setTimeout(close,0));document.addEventListener('click',e=>{if(!mm.hidden&&!e.target.closest('.setmenuwrap'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
-$('#openJob').addEventListener('click',async()=>{if(window.desk&&window.desk.openJobDialog){const d=await window.desk.openJobDialog();if(!d)return;await openJobText(d.text,d.name);if(/\.(prs|shulchan)$/i.test(d.path)){jobPath=d.path;jobName=d.name.replace(/\.(prs|shulchan)$/i,'');$('#jobName').value=jobName;scheduleSave()}return}$('#jobIn').click()});
+$('#openJob').addEventListener('click',async()=>{if(window.desk&&window.desk.openJobDialog){const d=await window.desk.openJobDialog();if(!d)return;await openJobText(d.text,d.name);if(/\.(prs|shulchan)$/i.test(d.path)){jobPath=d.path;jobName=d.name.replace(/\.(prs|shulchan)$/i,'');$('#jobName').value=jobName;
+      /* the same file opened again keeps its one row in "העבודות שלי" */
+      try{const idx=(await IDB.get('kv','jobs'))||[];for(const row of idx){if(row.id===jobId)continue;const old=await IDB.get('kv','job:'+row.id);if(old&&old.path===d.path){jobId=row.id;break}}}catch(e){}
+      scheduleSave()}return}$('#jobIn').click()});
 /* ---- settings transfer + desktop folders / updates ---- */
 function settingsBlob(){return JSON.stringify({app:'layout-bench-settings',version:(document.querySelector('meta[name="app-version"]')||{}).content||'',saved:Date.now(),subs:S.subs,media:S.media,active:S.active,marks:S.marks,nest:S.nest,cfg:S.cfg,dpi:S.dpi,spotMap:S.spotMap,unit:S.unit})}
 async function exportSettings(){const name='shulchan-settings-'+new Date().toISOString().slice(0,10)+'.json';const data=settingsBlob();
@@ -3955,7 +3960,9 @@ function loadSamples(){
   mk('פוסטר אירוע',700,1000,'#c2571a','#ffffff',{qty:3,group:'B'});
   mk('מדבקה עגולה',300,300,'#2e8a6e','#ffffff',{qty:0,fill:true,group:'B'});
 }
-async function start(){await IDB.open();
+async function cleanEmptyJobs(){try{const idx=(await IDB.get('kv','jobs'))||[];const bad=idx.filter(j=>(!j.name||j.name==='עבודה ללא שם')&&!j.count&&!j.sheets);if(!bad.length)return;
+  await IDB.put('kv','jobs',idx.filter(j=>!bad.includes(j)));for(const j of bad){try{IDB.db.transaction('kv','readwrite').objectStore('kv').delete('job:'+j.id)}catch(e){}}}catch(e){}}
+async function start(){await IDB.open();await cleanEmptyJobs();
   if(window.desk){jobId=newJobId();jobName='';jobPath='';$('#jobName').value='';booted=true;renderAll();updUndo();getDL();initLib();return}
   const had=await restoreSaved();
   if(had){booted=true;renderAll();toast('העבודה האחרונה נטענה מהדפדפן')}
