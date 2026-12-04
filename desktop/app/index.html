@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="296">
+<meta name="app-version" content="297">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -1656,11 +1656,11 @@ async function analyzePdf(bytes){if(!window.PDFLib||typeof extractSpotPaths!=='f
   try{const doc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
     return doc.getPages().map(pg=>{const cb=pg.getCropBox(),tb=pg.getTrimBox();let raw={paths:[],spots:[]};
       try{if(!pg.getRotation().angle)raw=extractSpotPaths(PDFLib,doc,pg)}catch(e){}return{cb,tb,raw}})}catch(e){return null}}
-async function addPdf(f){
+async function addPdf(f,worker){
   if(!window.pdfjsLib)throw new Error('pdf.js');
   const bytes=new Uint8Array(await f.arrayBuffer());const fid=nid('f');S.files[fid]={name:f.name,bytes};
   const info=await analyzePdf(bytes);
-  const doc=await pdfjsLib.getDocument({data:bytes.slice()}).promise;const n=Math.min(doc.numPages,300);const made=[];S.files[fid].pages=n;
+  const doc=await pdfjsLib.getDocument(worker?{data:bytes.slice(),worker}:{data:bytes.slice()}).promise;const n=Math.min(doc.numPages,300);const made=[];S.files[fid].pages=n;
   for(let i=1;i<=n;i++){
     const page=await doc.getPage(i);const vp=page.getViewport({scale:1});
     const s=Math.min(1100/vp.width,1100/vp.height,3);const v2=page.getViewport({scale:s});
@@ -3793,7 +3793,14 @@ function openOPT(){const cfg=optSettings();if(!optState)optState={orderNo:'',ord
       const ord=[],work=[];for(const f of pdf)((await isOrder(f))?ord:work).push(f);
       for(const f of ord){st.msg='קוראת את ההזמנה…';st.err=0;draw();const o=await OPT.parseOrder(new Uint8Array(await f.arrayBuffer()));st.order=o;st.orderNo=o.orderNo||st.orderNo;if(st.fresh&&st.orderNo&&!jobName){jobName=st.orderNo.replace(/^SO/i,'')+'_Opticana';$('#jobName').value=jobName}}
       if(work.length){if(!st.fresh){await flushSave();jobId=newJobId();jobName=st.orderNo?st.orderNo.replace(/^SO/i,'')+'_Opticana':'';$('#jobName').value=jobName;S.items=[];S.sheets=[];S.files={};S.cur=0;S.sel.clear();S.isel.clear();hist=[];fut=[];st.fresh=true;st.pdfs=0;st.pages=0}
-        let pages=0,bad=[];for(const f of work){busy(true,`קורא את ${f.name}…`);try{const m=await addPdf(f);m.forEach(it=>{delete it._raw;it.cutMode='rect';it.frame=true});pages+=m.length}catch(err){bad.push(f.name)}}
+        /* several files at once, each on its own pdf.js worker (big photos take seconds to decode) – then kept in the order they were given */
+        let pages=0,bad=[],done=0;const res=new Array(work.length);const NW=Math.max(1,Math.min(work.length,(navigator.hardwareConcurrency||4)-1,6));const workers=[];
+        try{for(let w=0;w<NW;w++)workers.push(new pdfjsLib.PDFWorker())}catch(e){workers.length=0}
+        busy(true,`קורא קבצים… 0/${work.length}`);let next=0;
+        const run=async w=>{while(next<work.length){const k=next++;const f=work[k];try{res[k]=await addPdf(f,w)}catch(err){bad.push(f.name);res[k]=[]}done++;busy(true,`קורא קבצים… ${done}/${work.length}`)}};
+        await Promise.all((workers.length?workers:[null]).map(w=>run(w)));for(const w of workers){try{w.destroy()}catch(e){}}
+        const fresh=new Set(res.flat());S.items=S.items.filter(it=>!fresh.has(it));
+        for(const m of res){for(const it of m||[]){delete it._raw;it.cutMode='rect';it.frame=true;S.items.push(it)}pages+=(m||[]).length}
         busy(false);st.pdfs+=work.length-bad.length;st.pages+=pages;renderAll();if(bad.length)other.push(...bad.map(n=>({name:n})))}
       for(const f of xl){st.msg='קוראת את הטבלה…';st.err=0;draw();st.rows=await OPT.parseXlsx(new Uint8Array(await f.arrayBuffer()));st.xname=f.name}
       busy(true,'מתאים שורות לקבצים…');await doMatch();busy(false);
