@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="294">
+<meta name="app-version" content="295">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -335,6 +335,8 @@ input[type=number]{width:78px;text-align:left;direction:ltr;font-family:var(--f-
 .srow{display:grid;grid-template-columns:38px 1fr auto;gap:4px 8px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer}
 .srow:hover{border-color:var(--muted)}
 .srow.on{background:color-mix(in srgb,var(--c) 20%,var(--raise));border-color:var(--c)}
+/* colour strip of the page on the start (right) side of each row, same colour as on the sheet */
+#stripList .srow{border-inline-start:5px solid var(--c,var(--line))}#stripList .srow:hover{border-inline-start-color:var(--c,var(--muted))}
 .srow.off{opacity:.55}
 .srow img{width:38px;height:38px;object-fit:contain;background:var(--table);border-radius:4px;grid-row:span 2}
 .srow .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:flex;gap:4px;align-items:center}
