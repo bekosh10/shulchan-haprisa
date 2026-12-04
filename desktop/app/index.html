@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="290">
+<meta name="app-version" content="291">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -2602,6 +2602,8 @@ function renderStage(){
   svg.style.display='';$('#empty').hidden=true;
   const m=mediaOf(sh);const{W,H}=sheetSize(sh);const ins=inset(m,sh);const MK=mkOf(sh);
   let bx0=0,by0=0,bx1=W,by1=H;for(const p of sh.placements){const f=foot(p);bx0=Math.min(bx0,p.x);by0=Math.min(by0,p.y);bx1=Math.max(bx1,p.x+f.fw);by1=Math.max(by1,p.y+f.fh)}
+  /* while dragging, the view stays still (it used to grow with a page dragged off the sheet and jump under the mouse) */
+  if(drag&&drag.mode&&drag.mode!=='none'&&drag.mode!=='box'){if(!drag.vb)drag.vb=[bx0,by0,bx1,by1];else[bx0,by0,bx1,by1]=drag.vb}
   const pad=Math.max(W,H)*0.025;const vx=bx0-pad,vy=by0-pad,vw=bx1-bx0+2*pad,vh=by1-by0+2*pad;
   const sw=$('#sidesw');sw.hidden=!sheetBack(sh);if(!sheetBack(sh))S.side='A';$$('#sidesw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===S.side));$('#ghostBox').hidden=false;$('#ghostLbl').textContent=S.side==='B'?'צד A מבעד לדף:':'צד B מבעד לדף:';$('#ghostR').value=(S.ghostA??40);$('#ghostV').textContent=(S.ghostA??40)+'%';
   if(S.side==='B'){svg.setAttribute('viewBox',`${r3(-pad)} ${r3(-pad)} ${r3(W+2*pad)} ${r3(H+2*pad)}`);const cw0=Math.max(200,wrap.clientWidth-30),ch0=Math.max(220,wrap.clientHeight-30);
