@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="300">
+<meta name="app-version" content="301">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -335,6 +335,13 @@ input[type=number]{width:78px;text-align:left;direction:ltr;font-family:var(--f-
 .srow{display:grid;grid-template-columns:38px 1fr auto;gap:4px 8px;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer}
 .srow:hover{border-color:var(--muted)}
 .srow.on{background:color-mix(in srgb,var(--c) 20%,var(--raise));border-color:var(--c)}
+.sscope{margin-bottom:6px}.jrow{border:1px solid var(--line);border-inline-start:5px solid var(--c,var(--line));border-radius:9px;padding:6px 8px;margin-bottom:7px;background:var(--raise)}
+.jtop{display:flex;align-items:center;gap:7px;cursor:pointer}.jtop img{width:28px;height:28px;object-fit:contain;border-radius:4px;background:#fff;flex:none}.jtop .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600}
+.jq{font-weight:800;font-size:13px;white-space:nowrap}.jq.bad{color:var(--danger,#dc2626)}.jq.ok{color:#15803d}
+.jsub{margin-top:5px;border-top:1px dashed var(--line);padding-top:4px;display:flex;flex-direction:column;gap:1px}
+.jsh{display:flex;justify-content:space-between;align-items:center;gap:6px;background:none;border:0;padding:3px 5px;border-radius:5px;font:inherit;font-size:12.5px;color:inherit;cursor:pointer;text-align:start}.jsh:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.jsh.cur{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.jmiss,.jover{display:flex;justify-content:space-between;padding:2px 5px;font-size:12.5px;font-weight:700}.jmiss{color:var(--danger,#dc2626)}.jover{color:#b45309}
+.icon-btn.rmall{width:auto!important;padding:0 6px;gap:3px;display:inline-flex;flex-direction:row;align-items:center;font-size:12px;white-space:nowrap}.icon-btn.rmall small{font-size:11px}
 /* colour strip of the page on the start (right) side of each row, same colour as on the sheet */
 #stripList .srow{border-inline-start:5px solid var(--c,var(--line))}#stripList .srow:hover{border-inline-start-color:var(--c,var(--muted))}
 .srow.off{opacity:.55}
@@ -1954,7 +1961,7 @@ function renderMarksMgr(){const T=textMarks();$('#markNames').innerHTML=`<div cl
 function renderMarksSummary(){const el=$('#marksSummary');if(!el)return;const sh=curSheet();if(!sh){el.innerHTML='<p class="hint">אין גיליון פתוח.</p>';return}
   const P=dotPresets();const M=mkOf(sh);const dp=sh.dotsPid||((subOf(mediaOf(sh))||{}).dots)||'';const dName=dp==='none'||!M.on?null:((P.find(p=>p.id===dp)||defDots()||activeDots()||{}).name||'נקודות');
   const T=textMarks();const on=T.filter(t=>tmOn(t,sh));const off=T.filter(t=>!tmOn(t,sh));
-  const selK=S.shMkSel||'';const key=(kind,id)=>kind==='dots'?'dots':kind==='x'?'x:'+id:kind==='ln'?'ln:'+id:id;const row=(kind,id,name,sub)=>`<div class="mkrow ${key(kind,id)===selK?'on':''}" data-shsel="${key(kind,id)}"><span class="mav" style="background:${kind==='tm'?'#8b3fd9':kind==='ln'?'#c2410c':kind==='dp'?'#222':'#d33'};width:24px;height:24px;font-size:${kind==='dp'?14:10}px">${kind==='tm'?'T':kind==='ln'?'⋮':kind==='dp'?'+':'●'}</span><span class="mnm" style="flex:1"><b>${esc(name)}</b>${sub?`<small dir="auto">${esc(sub)}</small>`:''}</span>${kind!=='dp'?`<button class="icon-btn" data-shm="dup" data-kind="${kind}" data-id="${id}" title="שכפל בגיליון הזה" aria-label="שכפל"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>`:''}<button class="icon-btn" data-shm="rm" data-kind="${kind}" data-id="${id}" title="הסר מהגיליון" aria-label="הסר">✕</button><span class="mkchev" aria-hidden="true">${key(kind,id)===selK?'▴':'▾'}</span></div>${key(kind,id)===selK?DET:''}`;
+  const selK=S.shMkSel||'';const key=(kind,id)=>kind==='dots'?'dots':kind==='x'?'x:'+id:kind==='ln'?'ln:'+id:id;const row=(kind,id,name,sub)=>`<div class="mkrow ${key(kind,id)===selK?'on':''}" data-shsel="${key(kind,id)}"><span class="mav" style="background:${kind==='tm'?'#8b3fd9':kind==='ln'?'#c2410c':kind==='dp'?'#222':'#d33'};width:24px;height:24px;font-size:${kind==='dp'?14:10}px">${kind==='tm'?'T':kind==='ln'?'⋮':kind==='dp'?'+':'●'}</span><span class="mnm" style="flex:1"><b>${esc(name)}</b>${sub?`<small dir="auto">${esc(sub)}</small>`:''}</span>${kind!=='dp'?`<button class="icon-btn" data-shm="dup" data-kind="${kind}" data-id="${id}" title="שכפל בגיליון הזה" aria-label="שכפל"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>`:''}<button class="icon-btn" data-shm="rm" data-kind="${kind}" data-id="${id}" title="הסר מהגיליון" aria-label="הסר">✕</button>${S.sheets.length>1?`<button class="icon-btn rmall" data-shm="rmall" data-kind="${kind}" data-id="${id}" data-name="${esc(name)}" title="הסר את המארק הזה מכל הגיליונות" aria-label="הסר מכל הגיליונות">✕<small>הכל</small></button>`:''}<span class="mkchev" aria-hidden="true">${key(kind,id)===selK?'▴':'▾'}</span></div>${key(kind,id)===selK?DET:''}`;
   const DET=(()=>{const xsel=selK.startsWith('x:')?(sh.xdots||[]).find(x=>'x:'+x.id===selK):null;if((selK==='dots'&&dName)||xsel){const ov=xsel?(xsel.ov||{}):(sh.dotsOv||{});const MM=xsel?xdotsMK(sh,xsel):M;const v=k=>ov[k]!==undefined?ov[k]:MM[k];return`<div class="mkdet"><div class="row"><b style="flex:1">${esc(xsel?(xsel.name||'נקודות נוספות'):dName)} · בגיליון הזה</b><button class="btn sm" data-shm="refresh" title="מחזיר את כל הנקודות למקום לפי ההגדרות, כולל נקודות שנמחקו">רענן</button>${sh.dotsOv?'<button class="btn sm" data-shm="reset">איפוס</button>':''}</div>
       <div class="kv"><label>קוטר (ס״מ)</label><input data-cm type="number" step="0.5" data-ov="d" value="${v('d')}"><label>מרחק מהקצה (ס״מ)</label><input data-cm type="number" step="0.5" data-ov="o" value="${v('o')}">
       <label>נקודה חמישית</label><input type="checkbox" class="chk" data-ov="fifth" ${v('fifth')!==false?'checked':''}><label>מרחק החמישית (ס״מ)</label><input data-cm type="number" step="1" data-ov="f" value="${v('f')}">
@@ -2005,6 +2012,13 @@ $('#marksSummary').addEventListener('click',e=>{const sh=curSheet();if(!sh)retur
   if(b.dataset.shm==='dup'){const src=textMarks().find(t=>t.id===b.dataset.id);if(src){const eff=tmEff(src,sh);const id=nid('tm');const{W,H}=sheetSize(sh);const g=tmGeom(eff,W,H);
       textMarks().push(Object.assign(JSON.parse(JSON.stringify(src)),{id,name:(src.name||'מארק טקסט')+' עותק',on:false}));sh.tmOn=Object.assign({},sh.tmOn||{},{[id]:true});
       sh.tmOv=Object.assign({},sh.tmOv||{});sh.tmOv[id]=Object.assign({},(sh.tmOv&&sh.tmOv[src.id])||{},{dy:(+eff.dy||0)+g.sz*1.6});S.shMkSel=id;saveSettings();toast('המארק שוכפל בגיליון הזה. אפשר לגרור אותו או לשנות לו ערכים')}renderAll();return}
+  if(b.dataset.shm==='rmall'){const k=b.dataset.kind,id=b.dataset.id,nm=b.dataset.name;let n=0;
+    for(const x of S.sheets){if(k==='dp'){if(sheetBack(x)&&!x.dplusOff){x.dplusOff=true;delete x.dplus;n++}}
+      else if(k==='ln'){const l=lineSets().find(z=>z.id===id);if(l&&lnOn(l,x)){x.lnOn=Object.assign({},x.lnOn||{},{[id]:false});delete x.mk;n++}}
+      else if(k==='x'){const before=(x.xdots||[]).length;x.xdots=(x.xdots||[]).filter(z=>z.id!==id&&(z.name||'נקודות נוספות')!==nm);if(x.xdots.length!==before){delete x.mk;n++}}
+      else if(k==='dots'){if(x.dotsPid!=='none'){x.dotsPid='none';delete x.mk;n++}}
+      else{const t=textMarks().find(z=>z.id===id);if(t&&tmOn(t,x)){x.tmOn=Object.assign({},x.tmOn||{},{[id]:false});n++}}}
+    S.shMkSel='';renderAll();toast(`"${nm}" הוסר מ-${n} גיליונות`);return}
   if(b.dataset.shm==='rm'){if(b.dataset.kind==='dp'){sh.dplusOff=true;delete sh.dplus}else if(b.dataset.kind==='ln'){sh.lnOn=Object.assign({},sh.lnOn||{},{[b.dataset.id]:false});delete sh.mk}else if(b.dataset.kind==='x'){sh.xdots=(sh.xdots||[]).filter(x=>x.id!==b.dataset.id);delete sh.mk}else if(b.dataset.kind==='dots'){sh.dotsPid='none';delete sh.mk}else sh.tmOn=Object.assign({},sh.tmOn||{},{[b.dataset.id]:false})}
   else if(b.dataset.shm==='all'){for(const x of S.sheets){if(x===sh)continue;x.dotsPid=sh.dotsPid||null;x.tmOn=sh.tmOn?Object.assign({},sh.tmOn):undefined;x.dotsOv=sh.dotsOv?Object.assign({},sh.dotsOv):undefined;x.xdots=sh.xdots?JSON.parse(JSON.stringify(sh.xdots)):undefined;x.lnOn=sh.lnOn?Object.assign({},sh.lnOn):undefined;x.lnOv=sh.lnOv?JSON.parse(JSON.stringify(sh.lnOv)):undefined;x.tmOv=sh.tmOv?JSON.parse(JSON.stringify(sh.tmOv)):undefined;delete x.mk}toast('המארקים הוחלו על כל הגיליונות')}
   renderAll()});
@@ -2758,7 +2772,19 @@ function renderStrip(){
       <select data-spot="${esc(name)}" aria-label="מיפוי של ${esc(name)}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''} title="${v[0]}">${v[1]}</option>`).join('')}</select>
       <span class="sc">${[e.n?e.n+(CUT_ROLES.includes(role)?' קווים':' צורות'):'',e.gfx&&!e.n?'גרפיקה':'',spTab==='sheet'?e.items.size+' עמודים':''].filter(Boolean).join(' · ')}</span>${e.text&&CUT_ROLES.includes(role)?`<span class="sc" style="color:var(--cut)">יש בספוט הזה טקסט חי, והוא לא ייחתך. צריך להמיר אותו לקווי מתאר (Create Outlines) ולהעלות שוב.</span>`:''}</div>`}).join(''):`<p class="hint">${spTab==='page'?'אין צבעי ספוט בעמוד הזה.':'אין צבעי ספוט בעמודים שעל הגיליון הזה.'}</p>`);
   const tab=S.stripTab||'all';const tabs=`<div class="seg stabs">${[['all','הכל'],['on',`נמצא (${on.length})`],['off',`לא נמצא (${off.length})`]].map(([k,n])=>`<button data-stab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>`;
-  $('#stripList').innerHTML=tabs+(tab!=='off'?(on.length?on.map(it=>row(it,true)).join(''):'<p class="hint">אין פריטים על הגיליון הזה.</p>'):'')+(tab!=='on'&&off.length?(tab==='all'?`<div class="strip-sub">לא על הגיליון הזה</div>`:'')+off.map(it=>row(it,false)).join(''):(tab==='off'?'<p class="hint">כל הפריטים נמצאים על הגיליון הזה.</p>':''));
+  /* whole job: how many of each page are placed and on which sheets (a sheet printed ×N counts N times) */
+  const scope=S.stripScope||'sheet';const scopeSeg=`<div class="seg sscope">${[['sheet','הגיליון הזה'],['job','כל העבודה']].map(([k,n])=>`<button data-sscope="${k}" aria-pressed="${scope===k}">${n}</button>`).join('')}</div>`;
+  if(scope==='job'){const per={};S.sheets.forEach((x,i)=>{const q=shQty(x);const c={};for(const p of x.placements)c[p.iid]=(c[p.iid]||0)+1;for(const id in c)(per[id]=per[id]||[]).push({i,n:c[id],q})});
+    const its=S.items.filter(it=>!it.sample||per[it.id]);const miss=it=>!it.fill&&(totals[it.id]||0)<(it.qty|0);const placed=its.filter(it=>per[it.id]),missing=its.filter(miss);
+    const jt=S.jobTab||'all';const list=jt==='placed'?placed:jt==='miss'?missing:its;
+    const jtabs=`<div class="seg stabs">${[['all',`הכל (${its.length})`],['placed',`ממוקמים (${placed.length})`],['miss',`חסרים (${missing.length})`]].map(([k,n])=>`<button data-jtab="${k}" aria-pressed="${jt===k}">${n}</button>`).join('')}</div>`;
+    const jrow=it=>{const t=totals[it.id]||0,q=it.qty|0;const bad=miss(it);const over=!it.fill&&t>q;
+      return`<div class="jrow" style="--c:${it.color}"><div class="jtop" data-jitem="${it.id}"><img src="${it.thumb}" alt=""><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="jq mono ${bad?'bad':'ok'}">${it.fill?'מילוי · '+t:`${t} / ${q} ${bad?'✗':'✓'}`}</span></div>
+        <div class="jsub">${(per[it.id]||[]).map(e=>`<button class="jsh ${e.i===S.cur?'cur':''}" data-jsheet="${e.i}" data-jiid="${it.id}" title="פתיחת הגיליון וסימון העמודים"><span>גיליון ${e.i+1}${e.q>1?` <small>(×${e.q})</small>`:''}</span><b class="mono">${e.q>1?`${e.n} × ${e.q} = ${e.n*e.q}`:e.n}</b></button>`).join('')}
+        ${bad?`<div class="jmiss"><span>חסרים</span><b class="mono">${q-t}</b></div>`:''}${over?`<div class="jover"><span>עודף</span><b class="mono">${t-q}</b></div>`:''}${!per[it.id]?'<div class="small muted">לא שובץ באף גיליון</div>':''}</div></div>`};
+    $('#stripList').innerHTML=scopeSeg+jtabs+(list.length?list.map(jrow).join(''):`<p class="hint">${jt==='miss'?'אין עמודים חסרים – הכל שובץ ✓':'אין עמודים.'}</p>`);
+    $('#stripSpots').innerHTML=spotHTML;return}
+  $('#stripList').innerHTML=scopeSeg+tabs+(tab!=='off'?(on.length?on.map(it=>row(it,true)).join(''):'<p class="hint">אין פריטים על הגיליון הזה.</p>'):'')+(tab!=='on'&&off.length?(tab==='all'?`<div class="strip-sub">לא על הגיליון הזה</div>`:'')+off.map(it=>row(it,false)).join(''):(tab==='off'?'<p class="hint">כל הפריטים נמצאים על הגיליון הזה.</p>':''));
   $('#stripSpots').innerHTML=spotHTML;
 }
 function renderAll(){centerDirty();for(const x of S.sheets)if(!x.placements.length&&x.qty>1)x.qty=1;renderItems();renderProps();renderSettings();renderThumbs();renderStage();renderStrip();updUndo();scheduleSave()}
@@ -3012,7 +3038,10 @@ $('#mapBtn').addEventListener('click',async()=>{
   const m={};learned.forEach(([n],i)=>{if(r.vals['ld'+i])return;const v=r.vals['lm'+i];if(v&&v!==wordRole(n))m[n]=v});S.spotMap=m;saveSettings();renderAll();toast('המיפויים נשמרו')});
 stripEl.addEventListener('mouseover',e=>{const r=e.target.closest('.srow');$$('#svg .pl.hov').forEach(g=>g.classList.remove('hl','hov'));if(r)$$(`#svg .pl[data-iid="${r.dataset.iid}"]`).forEach(g=>{if(!g.classList.contains('hl'))g.classList.add('hl','hov')})});
 stripEl.addEventListener('mouseleave',()=>$$('#svg .pl.hov').forEach(g=>g.classList.remove('hl','hov')));
-stripEl.addEventListener('click',e=>{const tb=e.target.closest('[data-stab]');if(tb){S.stripTab=tb.dataset.stab;renderStrip();return}if(e.target.closest('.spotrow'))return;const r=e.target.closest('.srow');if(!r)return;const sh=curSheet();S.isel=new Set([r.dataset.iid]);
+stripEl.addEventListener('click',e=>{const tb=e.target.closest('[data-stab]');if(tb){S.stripTab=tb.dataset.stab;renderStrip();return}
+  const sc=e.target.closest('[data-sscope]');if(sc){S.stripScope=sc.dataset.sscope;renderStrip();return}const jt=e.target.closest('[data-jtab]');if(jt){S.jobTab=jt.dataset.jtab;renderStrip();return}
+  const js=e.target.closest('[data-jsheet]');if(js){const k=+js.dataset.jsheet,id=js.dataset.jiid;if(S.sheets[k]){S.cur=k;S.isel=new Set([id]);S.sel=new Set(S.sheets[k].placements.filter(p=>p.iid===id).map(p=>p.pid));renderAll()}return}
+  const ji=e.target.closest('[data-jitem]');if(ji){S.isel=new Set([ji.dataset.jitem]);const sh0=curSheet();if(sh0)S.sel=new Set(sh0.placements.filter(p=>p.iid===ji.dataset.jitem).map(p=>p.pid));renderItems();renderProps();renderStage();renderStrip();return}if(e.target.closest('.spotrow'))return;const r=e.target.closest('.srow');if(!r)return;const sh=curSheet();S.isel=new Set([r.dataset.iid]);
   if(sh)S.sel=new Set(sh.placements.filter(p=>p.iid===r.dataset.iid).map(p=>p.pid));renderItems();renderProps();renderStage();renderStrip()});
 
 /* uploads */
