@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="302">
+<meta name="app-version" content="303">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -340,7 +340,7 @@ input[type=number]{width:78px;text-align:left;direction:ltr;font-family:var(--f-
 .jq{font-weight:800;font-size:13px;white-space:nowrap}.jq.bad{color:var(--danger,#dc2626)}.jq.ok{color:#15803d}
 .jsub{margin-top:5px;border-top:1px dashed var(--line);padding-top:4px;display:flex;flex-direction:column;gap:1px}
 .jsh{display:flex;justify-content:space-between;align-items:center;gap:6px;background:none;border:0;padding:3px 5px;border-radius:5px;font:inherit;font-size:12.5px;color:inherit;cursor:pointer;text-align:start}.jsh:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.jsh.cur{background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.jmiss,.jover{display:flex;justify-content:space-between;padding:2px 5px;font-size:12.5px;font-weight:700}.jmiss{color:var(--danger,#dc2626)}.jover{color:#b45309}
+.jmiss,.jover{display:flex;justify-content:space-between;padding:2px 5px;font-size:12.5px;font-weight:700}.jmiss{color:var(--danger,#dc2626)}.jover{color:#b45309}.mkscope{display:flex;width:100%;margin-bottom:8px}.mkscope button{flex:1;white-space:nowrap}
 .icon-btn.rmall{width:auto!important;padding:0 6px;gap:3px;display:inline-flex;flex-direction:row;align-items:center;font-size:12px;white-space:nowrap}.icon-btn.rmall small{font-size:11px}
 /* colour strip of the page on the start (right) side of each row, same colour as on the sheet */
 #stripList .srow{border-inline-start:5px solid var(--c,var(--line))}#stripList .srow:hover{border-inline-start-color:var(--c,var(--muted))}
@@ -1959,9 +1959,12 @@ function renderMarksMgr(){const T=textMarks();$('#markNames').innerHTML=`<div cl
     <div class="tmhead"><span class="small"><b>טקסט</b></span>${kwPlus('mgr')}</div><textarea data-tm="text" rows="3" dir="auto" style="width:100%">${esc(t.text||'')}</textarea>
     <div class="small muted">דוגמה בגיליון הפתוח: <b dir="auto">${curSheet()?esc(expandKw(t.text,curSheet())):'—'}</b></div>${scopeHTML('tm',t)}`}
 function renderMarksSummary(){const el=$('#marksSummary');if(!el)return;const sh=curSheet();if(!sh){el.innerHTML='<p class="hint">אין גיליון פתוח.</p>';return}
+  /* scope: this sheet / all sheets (whole job) */
+  const msc=S.sheets.length>1?(S.mkScope||'sheet'):'sheet';const scopeSeg=S.sheets.length>1?`<div class="seg mkscope">${[['sheet','הגיליון הזה'],['job',`כל הגיליונות (${S.sheets.length})`]].map(([k,n])=>`<button data-mkscope="${k}" aria-pressed="${msc===k}">${n}</button>`).join('')}</div>`:'';
+  if(msc==='job'){el.innerHTML=scopeSeg+jobMarksHTML();return}
   const P=dotPresets();const M=mkOf(sh);const dp=sh.dotsPid||((subOf(mediaOf(sh))||{}).dots)||'';const dName=dp==='none'||!M.on?null:((P.find(p=>p.id===dp)||defDots()||activeDots()||{}).name||'נקודות');
   const T=textMarks();const on=T.filter(t=>tmOn(t,sh));const off=T.filter(t=>!tmOn(t,sh));
-  const selK=S.shMkSel||'';const key=(kind,id)=>kind==='dots'?'dots':kind==='x'?'x:'+id:kind==='ln'?'ln:'+id:id;const row=(kind,id,name,sub)=>`<div class="mkrow ${key(kind,id)===selK?'on':''}" data-shsel="${key(kind,id)}"><span class="mav" style="background:${kind==='tm'?'#8b3fd9':kind==='ln'?'#c2410c':kind==='dp'?'#222':'#d33'};width:24px;height:24px;font-size:${kind==='dp'?14:10}px">${kind==='tm'?'T':kind==='ln'?'⋮':kind==='dp'?'+':'●'}</span><span class="mnm" style="flex:1"><b>${esc(name)}</b>${sub?`<small dir="auto">${esc(sub)}</small>`:''}</span>${kind!=='dp'?`<button class="icon-btn" data-shm="dup" data-kind="${kind}" data-id="${id}" title="שכפל בגיליון הזה" aria-label="שכפל"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>`:''}<button class="icon-btn" data-shm="rm" data-kind="${kind}" data-id="${id}" title="הסר מהגיליון" aria-label="הסר">✕</button>${S.sheets.length>1?`<button class="icon-btn rmall" data-shm="rmall" data-kind="${kind}" data-id="${id}" data-name="${esc(name)}" title="הסר את המארק הזה מכל הגיליונות" aria-label="הסר מכל הגיליונות">✕<small>הכל</small></button>`:''}<span class="mkchev" aria-hidden="true">${key(kind,id)===selK?'▴':'▾'}</span></div>${key(kind,id)===selK?DET:''}`;
+  const selK=S.shMkSel||'';const key=(kind,id)=>kind==='dots'?'dots':kind==='x'?'x:'+id:kind==='ln'?'ln:'+id:id;const row=(kind,id,name,sub)=>`<div class="mkrow ${key(kind,id)===selK?'on':''}" data-shsel="${key(kind,id)}"><span class="mav" style="background:${kind==='tm'?'#8b3fd9':kind==='ln'?'#c2410c':kind==='dp'?'#222':'#d33'};width:24px;height:24px;font-size:${kind==='dp'?14:10}px">${kind==='tm'?'T':kind==='ln'?'⋮':kind==='dp'?'+':'●'}</span><span class="mnm" style="flex:1"><b>${esc(name)}</b>${sub?`<small dir="auto">${esc(sub)}</small>`:''}</span>${kind!=='dp'?`<button class="icon-btn" data-shm="dup" data-kind="${kind}" data-id="${id}" title="שכפל בגיליון הזה" aria-label="שכפל"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>`:''}<button class="icon-btn" data-shm="rm" data-kind="${kind}" data-id="${id}" title="הסר מהגיליון" aria-label="הסר">✕</button><span class="mkchev" aria-hidden="true">${key(kind,id)===selK?'▴':'▾'}</span></div>${key(kind,id)===selK?DET:''}`;
   const DET=(()=>{const xsel=selK.startsWith('x:')?(sh.xdots||[]).find(x=>'x:'+x.id===selK):null;if((selK==='dots'&&dName)||xsel){const ov=xsel?(xsel.ov||{}):(sh.dotsOv||{});const MM=xsel?xdotsMK(sh,xsel):M;const v=k=>ov[k]!==undefined?ov[k]:MM[k];return`<div class="mkdet"><div class="row"><b style="flex:1">${esc(xsel?(xsel.name||'נקודות נוספות'):dName)} · בגיליון הזה</b><button class="btn sm" data-shm="refresh" title="מחזיר את כל הנקודות למקום לפי ההגדרות, כולל נקודות שנמחקו">רענן</button>${sh.dotsOv?'<button class="btn sm" data-shm="reset">איפוס</button>':''}</div>
       <div class="kv"><label>קוטר (ס״מ)</label><input data-cm type="number" step="0.5" data-ov="d" value="${v('d')}"><label>מרחק מהקצה (ס״מ)</label><input data-cm type="number" step="0.5" data-ov="o" value="${v('o')}">
       <label>נקודה חמישית</label><input type="checkbox" class="chk" data-ov="fifth" ${v('fifth')!==false?'checked':''}><label>מרחק החמישית (ס״מ)</label><input data-cm type="number" step="1" data-ov="f" value="${v('f')}">
@@ -1983,15 +1986,42 @@ function renderMarksSummary(){const el=$('#marksSummary');if(!el)return;const sh
       <label>X (ס״מ)</label><input data-cm type="number" step="1" data-ovt="dx" value="${t.dx||0}"><label>Y (ס״מ)</label><input data-cm type="number" step="1" data-ovt="dy" value="${t.dy||0}">
       <label>גודל (pt)</label><input type="number" min="4" step="1" data-ovt="size" value="${t.size||12}"><label>צבע</label><input type="color" data-ovt="color" value="${t.color||'#000000'}"></div>
       <div class="tmhead"><span class="small"><b>טקסט</b></span>${kwPlus('sh')}</div><textarea data-ovt="text" rows="2" dir="auto" style="width:100%">${esc(t.text||'')}</textarea><div class="small muted">יוצא: <b dir="auto">${esc(expandKw(t.text,sh))}</b></div></div>`}return''})();
-  el.innerHTML=`<div class="bulkbox"><b>מארקים בגיליון ${S.cur+1}</b>
+  el.innerHTML=scopeSeg+`<div class="bulkbox"><b>מארקים בגיליון ${S.cur+1}</b>
     ${dName?row('dots','',dName,'נקודות חיתוך'):''}${(sh.xdots||[]).map(x=>row('x',x.id,x.name||'נקודות נוספות','נקודות חיתוך נוספות')).join('')}${lineSets().filter(l=>lnOn(l,sh)).map(l=>row('ln',l.id,l.name||'נקודות אורך',l.mode==='count'?`${l.n|0} נקודות לצד`:`כל ${fmt((+l.dist||500)/10)} ס״מ`)).join('')}${on.map(t=>row('tm',t.id,t.name||'מארק טקסט',expandKw(t.text,sh))).join('')}${sheetBack(sh)&&!sh.dplusOff?row('dp','dplus','בדיקת דו־צדדי','פלוס חופף A/B · רק בהדפסה'):''}
     ${!dName&&!on.length&&!(sheetBack(sh)&&!sh.dplusOff)?'<div class="small muted">אין מארקים בגיליון הזה</div>':''}
 
     <select data-shm="add"><option value="">+ הוספת מארק…</option>${P.length?`<optgroup label="נקודות חיתוך (מחליף את הקיים)">${P.map(p=>`<option value="d:${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`:''}${lineSets().filter(l=>!lnOn(l,sh)).length?`<optgroup label="נקודות אורך">${lineSets().filter(l=>!lnOn(l,sh)).map(l=>`<option value="l:${l.id}">${esc(l.name||'נקודות אורך')}</option>`).join('')}</optgroup>`:''}${sheetBack(sh)&&sh.dplusOff?`<optgroup label="דו־צדדי"><option value="p:dplus">בדיקת דו־צדדי (פלוס)</option></optgroup>`:''}${off.length?`<optgroup label="מארקי טקסט">${off.map(t=>`<option value="t:${t.id}">${esc(t.name||'מארק טקסט')}</option>`).join('')}</optgroup>`:''}</select>
     <div class="row"><button class="btn sm" data-shm="refreshAll" title="מעדכן את כל המארקים בגיליון לפי ההגדרות">רענן מארקים</button><button class="btn sm" data-shm="all">החל על כל הגיליונות</button></div></div>`}
+/* all marks in the job: which ones and on how many sheets */
+function jobMarkList(){const out=[];const N=S.sheets.length;const add=(kind,id,name,sub,test)=>{const n=S.sheets.filter(test).length;out.push({kind,id,name,sub,n})};
+  const P=dotPresets();const dname=sh=>{const M=mkOf(sh);const dp=sh.dotsPid||((subOf(mediaOf(sh))||{}).dots)||'';return dp==='none'||!M.on?null:((P.find(p=>p.id===dp)||defDots()||activeDots()||{}).name||'נקודות')};
+  const dn=new Map();for(const sh of S.sheets){const n=dname(sh);if(n)dn.set(n,(dn.get(n)||0)+1)}for(const[n]of dn)add('dots',n,n,'נקודות חיתוך',sh=>dname(sh)===n);for(const p of P)if(!dn.has(p.name))out.push({kind:'dots',id:p.name,name:p.name,sub:'נקודות חיתוך',n:0});
+  const xn=new Set();for(const sh of S.sheets)for(const x of sh.xdots||[])xn.add(x.name||'נקודות נוספות');for(const n of xn)add('x',n,n,'נקודות חיתוך נוספות',sh=>(sh.xdots||[]).some(x=>(x.name||'נקודות נוספות')===n));
+  for(const l of lineSets())add('ln',l.id,l.name||'נקודות אורך','נקודות אורך',sh=>lnOn(l,sh));
+  for(const t of textMarks())add('tm',t.id,t.name||'מארק טקסט',t.text||'',sh=>tmOn(t,sh));
+  if(S.sheets.some(sheetBack))add('dp','dplus','בדיקת דו־צדדי','פלוס חופף A/B',sh=>sheetBack(sh)&&!sh.dplusOff);
+  return out.map(m=>Object.assign(m,{N}))}
+function jobMarksHTML(){const L=jobMarkList();const N=S.sheets.length;const icon=k=>`<span class="mav" style="background:${k==='tm'?'#8b3fd9':k==='ln'?'#c2410c':k==='dp'?'#222':'#d33'};width:24px;height:24px;font-size:${k==='dp'?14:10}px">${k==='tm'?'T':k==='ln'?'⋮':k==='dp'?'+':'●'}</span>`;
+  const on=L.filter(m=>m.n>0),off=L.filter(m=>!m.n);
+  return`<div class="bulkbox"><b>מארקים בעבודה</b>${on.length?on.map(m=>`<div class="mkrow"><span>${icon(m.kind)}</span><span class="mnm" style="flex:1"><b>${esc(m.name)}</b><small>${m.n===N?`בכל ${N} הגיליונות`:`ב-${m.n} מתוך ${N} גיליונות`}</small></span>${m.n<N?`<button class="btn sm" data-jm="addall" data-kind="${m.kind}" data-id="${esc(m.id)}" title="להוסיף לכל הגיליונות שאין בהם">+ לכולם</button>`:''}<button class="icon-btn" data-jm="rmall" data-kind="${m.kind}" data-id="${esc(m.id)}" data-name="${esc(m.name)}" title="הסר מכל הגיליונות" aria-label="הסר את ${esc(m.name)} מכל הגיליונות">✕</button></div>`).join(''):'<div class="small muted">אין מארקים באף גיליון.</div>'}
+    ${off.length?`<select data-jm="add"><option value="">+ הוספת מארק לכל הגיליונות…</option>${off.map(m=>`<option value="${m.kind}:${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>`:''}
+    <div class="small muted" style="margin-top:6px">כאן ✕ מסיר מכל הגיליונות. לשינוי מארק בגיליון אחד – "הגיליון הזה".</div></div>`}
+function jobMarkAct(act,kind,id){let n=0;const P=dotPresets();
+  for(const x of S.sheets){if(act==='rm'){if(kind==='dp'){if(sheetBack(x)&&!x.dplusOff){x.dplusOff=true;delete x.dplus;n++}}
+      else if(kind==='ln'){const l=lineSets().find(z=>z.id===id);if(l&&lnOn(l,x)){x.lnOn=Object.assign({},x.lnOn||{},{[id]:false});delete x.mk;n++}}
+      else if(kind==='x'){const b=(x.xdots||[]).length;x.xdots=(x.xdots||[]).filter(z=>(z.name||'נקודות נוספות')!==id);if(x.xdots.length!==b){delete x.mk;n++}}
+      else if(kind==='dots'){const M=mkOf(x);const dp=x.dotsPid||((subOf(mediaOf(x))||{}).dots)||'';const nm=dp==='none'||!M.on?null:((P.find(p=>p.id===dp)||defDots()||activeDots()||{}).name||'נקודות');if(nm===id){x.dotsPid='none';delete x.mk;n++}}
+      else{const t=textMarks().find(z=>z.id===id);if(t&&tmOn(t,x)){x.tmOn=Object.assign({},x.tmOn||{},{[id]:false});n++}}}
+    else{if(kind==='dp'){if(sheetBack(x)&&x.dplusOff){delete x.dplusOff;delete x.dplus;n++}}
+      else if(kind==='ln'){const l=lineSets().find(z=>z.id===id);if(l&&!lnOn(l,x)){x.lnOn=Object.assign({},x.lnOn||{},{[id]:true});delete x.mk;n++}}
+      else if(kind==='x'){const src=S.sheets.map(s=>(s.xdots||[]).find(z=>(z.name||'נקודות נוספות')===id)).find(Boolean);if(src&&!(x.xdots||[]).some(z=>(z.name||'נקודות נוספות')===id)){x.xdots=(x.xdots||[]).concat([Object.assign(JSON.parse(JSON.stringify(src)),{id:nid('xd')})]);delete x.mk;n++}}
+      else if(kind==='dots'){const p=P.find(q=>q.name===id);if(p&&x.dotsPid!==p.id){x.dotsPid=p.id;delete x.mk;n++}}
+      else{const t=textMarks().find(z=>z.id===id);if(t&&!tmOn(t,x)){x.tmOn=Object.assign({},x.tmOn||{},{[id]:true});n++}}}}
+  return n}
 const openMarks=()=>{renderMarksMgr();$('#marksMgr').hidden=false};const closeMarks=()=>{$('#marksMgr').hidden=true;saveSettings();renderAll();setTimeout(warnMarks,50)};
 $('#marksBtn').addEventListener('click',openMarks);$('#marksMgrX').addEventListener('click',closeMarks);$('#marksMgrOk').addEventListener('click',closeMarks);
 function warnMarks(){const sh=curSheet();if(sh&&anyMarkConflict(sh))toast('⚠ יש מארק שעולה על הגרפיקה בגיליון הזה (מסומן באדום)')}
+$('#marksSummary').addEventListener('change',e=>{const t=e.target;if(t.dataset.jm==='add'&&t.value){e.stopImmediatePropagation();const i=t.value.indexOf(':');snap();const n=jobMarkAct('add',t.value.slice(0,i),t.value.slice(i+1));renderAll();toast(`נוסף ל-${n} גיליונות`)}},true);
 $('#marksSummary').addEventListener('change',e=>{const sh=curSheet();if(!sh)return;const t=e.target;setTimeout(warnMarks,50);
   if(t.dataset.ov){snap();const k=t.dataset.ov;const val=t.type==='checkbox'?t.checked:t.tagName==='SELECT'?t.value:Math.max(0,parseFloat(t.value)||0);const xs=(S.shMkSel||'').startsWith('x:')?(sh.xdots||[]).find(x=>'x:'+x.id===S.shMkSel):null;if(xs)xs.ov=Object.assign({},xs.ov||{},{[k]:val});else sh.dotsOv=Object.assign({},sh.dotsOv||{},{[k]:val});delete sh.mk;renderAll();return}
   if(t.dataset.ovl||t.dataset.ovlside){snap();const id=(S.shMkSel||'').slice(3);sh.lnOv=Object.assign({},sh.lnOv||{});const cur=Object.assign({},sh.lnOv[id]||{});const base=lnEff(lineSets().find(l=>l.id===id)||{},sh);
@@ -2000,6 +2030,8 @@ $('#marksSummary').addEventListener('change',e=>{const sh=curSheet();if(!sh)retu
   if(t.dataset.ovt){snap();const k=t.dataset.ovt;const id=S.shMkSel;sh.tmOv=Object.assign({},sh.tmOv||{});sh.tmOv[id]=Object.assign({},sh.tmOv[id]||{},{[k]:['dx','dy','size'].includes(k)?(parseFloat(t.value)||0):t.value});renderAll();return}
   const k=t.dataset.shm;if(k!=='add'||!t.value)return;snap();const v=e.target.value;
   if(v.startsWith('l:')){sh.lnOn=Object.assign({},sh.lnOn||{},{[v.slice(2)]:true});delete sh.mk}else if(v.startsWith('d:')){sh.dotsPid=v.slice(2);delete sh.mk}else if(v==='p:dplus'){delete sh.dplusOff;delete sh.dplus;S.shMkSel='dplus'}else if(v.startsWith('t:'))sh.tmOn=Object.assign({},sh.tmOn||{},{[v.slice(2)]:true});renderAll()});
+$('#marksSummary').addEventListener('click',e=>{const ms=e.target.closest('[data-mkscope]');if(ms){S.mkScope=ms.dataset.mkscope;renderMarksSummary();return}
+  const jm=e.target.closest('button[data-jm]');if(jm){snap();const n=jobMarkAct(jm.dataset.jm==='rmall'?'rm':'add',jm.dataset.kind,jm.dataset.id);renderAll();toast(jm.dataset.jm==='rmall'?`"${jm.dataset.name}" הוסר מ-${n} גיליונות`:`נוסף ל-${n} גיליונות`);return}},true);
 $('#marksSummary').addEventListener('click',e=>{const sh=curSheet();if(!sh)return;const kp=e.target.closest('[data-kwplus]');if(kp){const ta=$('#marksSummary textarea[data-ovt=text]');openKwMenu(kp,ta,nv=>{snap();const id=S.shMkSel;sh.tmOv=Object.assign({},sh.tmOv||{});sh.tmOv[id]=Object.assign({},sh.tmOv[id]||{},{text:nv});renderAll()});return}if(e.target.closest('.kwmenu'))return;const b=e.target.closest('[data-shm]');
   if(!b){const r=e.target.closest('[data-shsel]');if(r&&!e.target.closest('input,select,textarea')){S.shMkSel=S.shMkSel===r.dataset.shsel?'':r.dataset.shsel;renderMarksSummary()}return}
   if(b.tagName==='SELECT')return;snap();
