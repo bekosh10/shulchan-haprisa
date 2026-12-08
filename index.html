@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="303">
+<meta name="app-version" content="304">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3437,8 +3437,16 @@ async function exportPdf(kind,base,skipChecks,opts){opts=opts||{};const SHS=opts
     const embedFor=async it=>{if(emb[it.id])return emb[it.id];const[t,,,l]=it.trim;const b=box(it);let e;
       if(it.kind==='pdf'){if(!S.files[it.fid])throw new Error(`הקובץ של "${it.name}"${it.id.endsWith('_b')?' (צד B)':''} לא נמצא. העלי אותו שוב דרך "החלף".`);const sd=src[it.fid]||(src[it.fid]=await PDFDocument.load(S.files[it.fid].bytes,{ignoreEncryption:true}));
         const pg=sd.getPage(it.page);if(kind==='print'&&!S.cfg.spotInPrint){const sk=it.fid+':'+it.page;if(!stripped.has(sk)){stripped.add(sk);try{stripSpotStrokes(L,sd,pg,names=>{for(const nm of names){const m=S.spotMap[nm];if(m)return CUT_ROLES.includes(m)||m==='delete'}return!!classify(names)})}catch(e){}}}
-          if(kind==='print'){const ck='c:'+it.fid+':'+it.page;if(!stripped.has(ck)){stripped.add(ck);try{const del=new Set(Object.keys(S.spotMap).filter(n=>S.spotMap[n]==='delete'));const cr=convertSpots(L,sd,pg,nm=>nameRole(nm)==='cmyk',del.size?del:null);if(cr.skipped.length)(window.__cmykSkip=window.__cmykSkip||new Set()).add(...cr.skipped)}catch(e){}}}const cb=pg.getCropBox();const left=cb.x+(l-b.bl/it.sx)*K,top=cb.y+cb.height-(t-b.bt/it.sy)*K;
-        e={form:true,obj:await out.embedPage(pg,{left,bottom:top-b.PH/it.sy*K,right:left+b.PW/it.sx*K,top})}}
+          if(kind==='print'){const ck='c:'+it.fid+':'+it.page;if(!stripped.has(ck)){stripped.add(ck);try{const del=new Set(Object.keys(S.spotMap).filter(n=>S.spotMap[n]==='delete'));const cr=convertSpots(L,sd,pg,nm=>nameRole(nm)==='cmyk',del.size?del:null);if(cr.skipped.length)(window.__cmykSkip=window.__cmykSkip||new Set()).add(...cr.skipped)}catch(e){}}}const cb=pg.getCropBox();const rot=(((pg.getRotation().angle||0)%360)+360)%360;
+        if(!rot){const left=cb.x+(l-b.bl/it.sx)*K,top=cb.y+cb.height-(t-b.bt/it.sy)*K;
+          e={form:true,obj:await out.embedPage(pg,{left,bottom:top-b.PH/it.sy*K,right:left+b.PW/it.sx*K,top})}}
+        else{/* page with /Rotate: the screen shows it turned, so the export must turn it the same way (pdf-lib embeds the raw, unturned page) */
+          const x0=cb.x,y0=cb.y,W=cb.width,H=cb.height,DH=rot%180?W:H;
+          const dl=(l-b.bl/it.sx)*K,dt=DH-(t-b.bt/it.sy)*K,dr=dl+b.PW/it.sx*K,db=dt-b.PH/it.sy*K;
+          const M=rot===90?[0,-1,1,0,-y0,W+x0]:rot===180?[-1,0,0,-1,W+x0,H+y0]:[0,1,-1,0,H+y0,-x0];
+          const inv=(u,v)=>rot===90?[W+x0-v,u+y0]:rot===180?[W+x0-u,H+y0-v]:[v+x0,H+y0-u];
+          const cs=[inv(dl,db),inv(dr,db),inv(dl,dt),inv(dr,dt)],xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]);
+          e={form:true,obj:await out.embedPage(pg,{left:Math.min(...xs),bottom:Math.min(...ys),right:Math.max(...xs),top:Math.max(...ys)},[M[0],M[1],M[2],M[3],M[4]-dl,M[5]-db])}}}
       else if(it.kind==='img'&&/^data:image\/(png|jpeg);base64,/.test(it.src)){const isPng=/^data:image\/png/.test(it.src);const bytes=b64(it.src);e={form:false,full:true,obj:isPng?await out.embedPng(bytes):await out.embedJpg(bytes)}}
       else{const{bytes,mime}=await rasterFor(it);e={form:false,obj:mime==='image/png'?await out.embedPng(bytes):await out.embedJpg(bytes)}}
       return emb[it.id]=e};
