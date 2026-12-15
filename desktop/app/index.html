@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="304">
+<meta name="app-version" content="305">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3743,8 +3743,10 @@ const OPT=(()=>{
   const STOP=new Set(['נייר','מתכתי','pdf','x','עמ','שמש','ראייה','של','עם','ו']);
   const toks=s=>norm(s).split(' ').filter(t=>t&&!STOP.has(t)&&!/^\d+(\.\d+)?$/.test(t)&&t.length>1);
   /* how well the words of a table row appear in a file name (0..1) */
-  function nameScore(row,file){const A=toks(row),B=toks(file);if(!A.length||!B.length)return 0;let hit=0;for(const a of A)if(B.some(b=>b===a||(a.length>2&&b.length>2&&(b.includes(a)||a.includes(b)))))hit++;
-    let back=0;for(const b of B)if(A.some(a=>a===b||(a.length>2&&b.length>2&&(b.includes(a)||a.includes(b)))))back++;return(hit/A.length)*0.6+(back/B.length)*0.4}
+  /* same word: exact, one inside the other, or the same without the vowel letters ו/י (כח=כוח, רחובות=רוחובות) */
+  const bare=t=>t.replace(/[וי]/g,'');const same=(a,b)=>a===b||(a.length>2&&b.length>2&&(b.includes(a)||a.includes(b)))||(a.length>2&&b.length>2&&bare(a).length>1&&bare(a)===bare(b));
+  function nameScore(row,file){const A=toks(row),B=toks(file);if(!A.length||!B.length)return 0;let hit=0;for(const a of A)if(B.some(b=>same(a,b)))hit++;
+    let back=0;for(const b of B)if(A.some(a=>same(a,b)))back++;return(hit/A.length)*0.6+(back/B.length)*0.4}
   /* ---- tiny zip reader (xlsx) ---- */
   async function inflate(u8){if(typeof DecompressionStream==='undefined')throw new Error('הדפדפן לא תומך בפתיחת xlsx');const ds=new DecompressionStream('deflate-raw');const out=new Response(new Blob([u8]).stream().pipeThrough(ds));return new Uint8Array(await out.arrayBuffer())}
   async function unzip(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
@@ -3759,9 +3761,13 @@ const OPT=(()=>{
   const colIdx=ref=>{const m=/^([A-Z]+)/.exec(ref||'');let n=0;if(m)for(const ch of m[1])n=n*26+ch.charCodeAt(0)-64;return n-1};
   async function parseXlsx(u8){const z=await unzip(u8);
     const ss=[];{const t=await z.text('xl/sharedStrings.xml');if(t)for(const si of byTag(xml(t),'si'))ss.push(byTag(si,'t').map(x=>x.textContent).join(''))}
-    const wbr=await rels(z,'xl/workbook.xml');const wb=xml(await z.text('xl/workbook.xml'));const sh0=byTag(wb,'sheet')[0];
+    const wbr=await rels(z,'xl/workbook.xml');const wb=xml(await z.text('xl/workbook.xml'));const shs=byTag(wb,'sheet');
+    /* every sheet in the workbook (a client table can keep e.g. transparencies on one sheet and magnets on another) */
+    const out=[];
+    for(let si=0;si<Math.max(1,shs.length);si++){const sh0=shs[si];
     const rid=sh0&&(sh0.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh0.getAttribute('r:id'));const sp=(rid&&wbr[rid])||'xl/worksheets/sheet1.xml';
-    const sd=xml(await z.text(sp));const rows={};
+    const shName=(sh0&&sh0.getAttribute('name'))||'';const sdt=await z.text(sp);if(!sdt)continue;
+    const sd=xml(sdt);const rows={};
     for(const c of byTag(sd,'c')){const r=c.getAttribute('r');const row=parseInt(/\d+/.exec(r)[0]);const col=colIdx(r);const t=c.getAttribute('t');let v=null;
       if(t==='s'){const x=byTag(c,'v')[0];v=x?ss[+x.textContent]:null}else if(t==='inlineStr'){v=byTag(c,'t').map(x=>x.textContent).join('')}else{const x=byTag(c,'v')[0];v=x?x.textContent:null;if(t!=='str'&&v!=null&&num(v)!=null)v=num(v)}
       if(v==null||v==='')continue;(rows[row]=rows[row]||[])[col]=v}
@@ -3771,12 +3777,12 @@ const OPT=(()=>{
       for(const a of byTag(d,'twoCellAnchor').concat(byTag(d,'oneCellAnchor'))){const fr=byTag(a,'from')[0];const bl=byTag(a,'blip')[0];if(!fr||!bl)continue;const rowEl=byTag(fr,'row')[0];if(!rowEl)continue;
         const r=parseInt(rowEl.textContent)+1;const emb=bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:embed');const mp=dr[emb];if(!mp||!/\.(png|jpe?g)$/i.test(mp))continue;
         const bytes=await z.get(mp);if(bytes)(imgs[r]=imgs[r]||[]).push(bytes)}}
-    const out=[];
     for(const rn of Object.keys(rows).map(Number).sort((a,b)=>a-b)){const cells=rows[rn];const nums=[];cells.forEach((v,i)=>{if(typeof v==='number')nums.push(i)});if(nums.length<3)continue;
       const[ih,iw,iq]=nums;const h=cells[ih],w=cells[iw],qty=Math.round(cells[iq]);if(!(h>0&&w>0))continue;
       const txt=(from,to)=>cells.slice(from,to).map(v=>typeof v==='string'?v.trim():'').filter(Boolean);
       const before=txt(1,ih);const after=txt(iw+1,cells.length);
-      out.push({row:rn,name:before[0]||'',alt:before.slice(1).join(' '),h,w,qty:qty>0?qty:0,notes:after.slice(1).join(' · '),allText:before.concat(after).join(' '),imgs:imgs[rn]||[]})}
+      out.push({row:si*100000+rn,sheet:si,sheetName:shName,loc:after[1]||'',name:before[0]||'',alt:before.slice(1).join(' '),h,w,qty:qty>0?qty:0,notes:after.slice(1).join(' · '),allText:before.concat(after).join(' '),imgs:imgs[rn]||[]})}
+    }
     return out}
   /* ---- order PDF ---- */
   async function parseOrder(data){const doc=await pdfjsLib.getDocument({data}).promise;let orderNo='',total=0;const lines=[];
@@ -3799,20 +3805,24 @@ const OPT=(()=>{
     const fit=(r,p)=>(Math.abs(p.w-r.w)<=tol&&Math.abs(p.h-r.h)<=tol)||(Math.abs(p.w-r.h)<=tol&&Math.abs(p.h-r.w)<=tol);
     for(const r of rows){r.v=[];for(const b of r.imgs){const v=await vec(b);if(v)r.v.push(v)}}
     const pick=(r,name)=>{const cand=pages.filter(p=>fit(r,p));if(!cand.length)return{iid:'',why:'אין קובץ במידה הזו'};
-      const files=[...new Set(cand.map(p=>p.fid))].map(fid=>{const ps=cand.filter(p=>p.fid===fid);return{fid,ps,sc:nameScore(name,ps[0].file)}}).sort((a,b)=>b.sc-a.sc);
+      const files=[...new Set(cand.map(p=>p.fid))].map(fid=>{const ps=cand.filter(p=>p.fid===fid);return{fid,ps,sc:nameScore(name,ps[0].file)+(r.loc?nameScore(r.loc,ps[0].file):0)}}).sort((a,b)=>b.sc-a.sc);/* the branch column (e.g. ״אבנת, גראנד באר שבע״) counts too */
       const f=files[0];let why=files.length>1?(f.sc>files[1].sc?'לפי שם הקובץ':'⚠ כמה קבצים במידה הזו, לבדוק'):'לפי מידה';
       if(f.ps.length===1)return{iid:f.ps[0].it.id,why};
       /* several pages in this file: picture first, then words */
+      /* the words in the row decide first (client files: page 1 = with photo, last page = graphic), then the picture in the table */
+      const txt=r.name+' '+r.alt;
+      if(GRAPHIC.test(txt)||PHOTO.test(txt)){
+        const g=GRAPHIC.test(txt);const pp=f.ps.slice().sort((a,b)=>a.page-b.page);return{iid:(g?pp[pp.length-1]:pp[0]).it.id,why:why+' · עמוד לפי המילה '+(g?'"גרפי/פנימי"':'"תמונה"')}}
       let best=null;if(r.v.length){const sc=f.ps.map(p=>({p,s:Math.max(...r.v.map(v=>corr(v,p.v)))})).sort((a,b)=>b.s-a.s);if(sc[0].s-sc[1].s>0.08)best=sc[0].p}
       if(best)return{iid:best.it.id,why:why+' · עמוד לפי התמונה בטבלה'};
-      const txt=r.name+' '+r.alt;
-      if(GRAPHIC.test(txt)||PHOTO.test(txt)){/* client files: page 1 = with photo, last page = graphic */
-        const g=GRAPHIC.test(txt);const pp=f.ps.slice().sort((a,b)=>a.page-b.page);return{iid:(g?pp[pp.length-1]:pp[0]).it.id,why:why+' · עמוד לפי המילה '+(g?'"גרפי/פנימי"':'"תמונה"')}}
-      return{iid:f.ps.slice().sort((a,b)=>a.page-b.page)[0].it.id,why:'⚠ לבחור עמוד'}};
-    for(const r of rows){const m=pick(r,r.name+' '+r.alt);r.iid=m.iid;r.why=m.why}
+      return{iid:f.ps.slice().sort((a,b)=>a.page-b.page)[0].it.id,why:'⚠ לבחור עמוד',fps:f.ps}};
+    for(const r of rows){const m=pick(r,r.name+' '+r.alt);r.iid=m.iid;r.why=m.why;r._fps=m.fps}
+    /* an undecided row of a 2-page file whose other page is already taken by another row → the page nobody took */
+    for(const r of rows){if(!r._fps)continue;const ids=r._fps.map(p=>p.it.id);const taken=new Set(rows.filter(x=>x!==r&&!x._fps&&ids.includes(x.iid)).map(x=>x.iid));const free=r._fps.slice().sort((a,b)=>a.page-b.page).filter(p=>!taken.has(p.it.id));
+      if(taken.size&&free.length===1){r.iid=free[0].it.id;r.why='לפי מידה · העמוד שלא נבחר בשורה אחרת'}delete r._fps}
     /* "אותו הקובץ של …" – print from that row's file, the quantities add up */
     for(const r of rows){const m=/אותו\s+ה?קובץ\s+(?:של\s+)?(.+)/.exec(r.allText);if(!m)continue;const ref=m[1];
-      const o=rows.filter(x=>x!==r).map(x=>({x,s:nameScore(x.name+' '+x.alt,ref)})).sort((a,b)=>b.s-a.s)[0];if(o&&o.s>0.3&&o.x.iid){r.iid=o.x.iid;r.why='"אותו הקובץ של" '+(o.x.name||'').trim();r.same=o.x.row}}
+      const o=rows.filter(x=>x!==r&&x.sheet===r.sheet).map(x=>({x,s:nameScore(x.name+' '+x.alt,ref)})).sort((a,b)=>b.s-a.s)[0];if(o&&o.s>0.3&&o.x.iid){r.iid=o.x.iid;r.why='"אותו הקובץ של" '+(o.x.name||'').trim();r.same=o.x.row}}
     return rows}
   /* ---- packing: rectangles, no gap, 0/90 rotation, every copy its own place ---- */
   function pack(pieces,W,L,order,rule,one){const bins=[];const ps=pieces.slice();
@@ -3901,7 +3911,9 @@ function openOPT(){const cfg=optSettings();if(!optState)optState={orderNo:'',ord
         <label class="field">גלישה (מ״מ)<input type="number" step="0.5" data-o="bleed" value="${cfg.bleed}"></label></div>
         <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
       </div><footer><button class="btn primary" data-o="build" ${sum?'':'disabled'}>בנה עבודה</button><button class="btn" data-o="x">ביטול</button></footer></div>`};
-  const doMatch=async()=>{if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its)};
+  const doMatch=async()=>{if(st.allRows)st.rows=st.allRows;st.sheetNote='';if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its);
+    /* a workbook with several sheets: keep only the sheets whose rows have files here (the others belong to another product) */
+    const shs=[...new Set(st.rows.map(r=>r.sheet||0))];if(shs.length>1){const hit=shs.filter(k=>st.rows.some(r=>(r.sheet||0)===k&&r.iid));if(hit.length&&hit.length<shs.length){st.allRows=st.allRows||st.rows;st.rows=st.rows.filter(r=>hit.includes(r.sheet||0));st.sheetNote=[...new Set(st.rows.map(r=>r.sheetName).filter(Boolean))].join(', ')}}};
   /* one place for everything: xlsx = the table; a small PDF with "SO…" = the order; every other PDF = a work file */
   const isOrder=async f=>{if(/^SO\d/i.test(f.name))return true;if(f.size>3e6)return false;try{const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const pg=await d.getPage(1);const v=pg.getViewport({scale:1});if(v.width>1300||v.height>1300)return false;
       const tc=await pg.getTextContent();const t=tc.items.map(x=>x.str).join(' ');return/SO\s*\d{6,}|\d{6,}\s*SO|הזמנת עבודה/.test(t)}catch(e){return false}};
@@ -3919,9 +3931,9 @@ function openOPT(){const cfg=optSettings();if(!optState)optState={orderNo:'',ord
         const fresh=new Set(res.flat());S.items=S.items.filter(it=>!fresh.has(it));
         for(const m of res){for(const it of m||[]){delete it._raw;it.cutMode='rect';it.frame=true;S.items.push(it)}pages+=(m||[]).length}
         busy(false);st.pdfs+=work.length-bad.length;st.pages+=pages;renderAll();if(bad.length)other.push(...bad.map(n=>({name:n})))}
-      for(const f of xl){st.msg='קוראת את הטבלה…';st.err=0;draw();st.rows=await OPT.parseXlsx(new Uint8Array(await f.arrayBuffer()));st.xname=f.name}
+      for(const f of xl){st.msg='קוראת את הטבלה…';st.err=0;draw();st.rows=await OPT.parseXlsx(new Uint8Array(await f.arrayBuffer()));st.allRows=null;st.xname=f.name}
       busy(true,'מתאים שורות לקבצים…');await doMatch();busy(false);
-      const parts=[];if(st.order)parts.push(`בהזמנה ${st.order.total} יח׳`);if(st.xname)parts.push(`בטבלה ${st.rows.length} שורות, ${st.rows.reduce((a,r)=>a+r.qty,0)} יח׳`);if(st.pdfs)parts.push(`${st.pdfs} קבצים`);
+      const parts=[];if(st.order)parts.push(`בהזמנה ${st.order.total} יח׳`);if(st.xname)parts.push(`בטבלה ${st.rows.length} שורות, ${st.rows.reduce((a,r)=>a+r.qty,0)} יח׳`+(st.sheetNote?` (גיליון ״${st.sheetNote}״)`:''));if(st.pdfs)parts.push(`${st.pdfs} קבצים`);
       st.msg=(other.length?`לא הצלחתי לקרוא: ${other.map(f=>f.name).join(', ')}. `:'')+parts.join(' · ')+(st.xname&&!st.rows.length?' · ⚠ לא מצאתי בטבלה שורות עם גובה, רוחב וכמות':'');st.err=!!other.length||(st.xname&&!st.rows.length);draw()}
     catch(err){busy(false);st.msg='לא הצלחתי לקרוא את הקובץ: '+(err&&err.message||err);st.err=1;draw()}};
   /* files can be dropped anywhere on the window */
