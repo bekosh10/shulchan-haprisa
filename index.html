@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="309">
+<meta name="app-version" content="310">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3822,13 +3822,19 @@ const OPT=(()=>{
     }
     return out}
   /* ---- order PDF ---- */
-  async function parseOrder(data){const doc=await pdfjsLib.getDocument({data}).promise;let orderNo='',total=0;const lines=[];
+  /* which product a line of the order belongs to: its own material word, else the last "== … ==" header above it */
+  const secOf=t=>/שק[ףפ]/.test(t)?'shk':/מתכתי|מגנט/.test(t)?'mag':null;
+  async function parseOrder(data){const doc=await pdfjsLib.getDocument({data}).promise;let orderNo='',total=0;const lines=[];let sec=null;
     for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const by={};
       for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]);const key=Object.keys(by).find(k=>Math.abs(k-y)<=2)??y;(by[key]=by[key]||[]).push(it)}
       for(const y of Object.keys(by).sort((a,b)=>b-a)){const its=by[y].sort((a,b)=>b.transform[4]-a.transform[4]);const s=its.map(i=>i.str).join(' ');
         if(!orderNo){const m=/SO\s*(\d{6,})/i.exec(s)||/(\d{6,})\s*SO\b/i.exec(s);if(m)orderNo='SO'+m[1]}
-        const q=/(\d+)\s*יח/.exec(s)||/יח['׳]?\s*(\d+)/.exec(s);const d=/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/.exec(s);
-        if(q&&d){const n=parseInt(q[1]);total+=n;lines.push({text:s,qty:n,a:+d[1],b:+d[2]})}}}
+        if(/==/.test(s)){const h=secOf(s);if(h)sec=h;continue}
+        const q=/(\d+)\s*יח/.exec(s)||/יח['׳]?\s*(\d+)/.exec(s);let d=/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/.exec(s);
+        /* "גובה 19 / רוחב 17" written in words (the shelf talker) */
+        if(!d){const word=k=>{const m=new RegExp(k+'\\s*\\/?\\s*(\\d+(?:\\.\\d+)?)').exec(s)||new RegExp('(\\d+(?:\\.\\d+)?)\\s*\\/?\\s*'+k).exec(s);return m?m[1]:null};
+          const h=word('גובה'),w=word('רוחב');if(h&&w)d=[null,h,w]}
+        if(q&&d){const n=parseInt(q[1]);total+=n;lines.push({text:s,qty:n,a:+d[1],b:+d[2],sec:secOf(s.replace(/==.*?==/g,''))||sec})}}}
     return{orderNo,total,lines}}
   /* ---- picture fingerprints (to tell "with photo" from "graphic only" pages) ---- */
   async function vec(src){try{const bm=src instanceof Uint8Array?await createImageBitmap(new Blob([src])):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
@@ -3961,10 +3967,12 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
   const sizeOf=it=>{const b=box(it);return`${fmt(Math.round(b.netW)/10)}×${fmt(Math.round(b.netH)/10)}`};
   const medOpts=()=>{syncMedia();const cur=cfg.media&&S.media.some(m=>m.id===cfg.media)?cfg.media:S.active;return S.media.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')};
   const totals=()=>{const t={};for(const r of st.rows)if(r.iid&&r.qty>0)t[r.iid]=(t[r.iid]||0)+r.qty;return t};
+  /* the order holds both products (שקפים + מגנטים): only this product's lines count here */
+  const ordLines=()=>st.order?st.order.lines.filter(l=>!l.sec||l.sec===st.kind):[];
   /* our order (the SO PDF) against the client's table, size by size – what sales must change in the order */
-  const diffs=()=>{if(!st.order||!st.rows.length)return null;const G=[];const tol=0.35;
+  const diffs=()=>{if(!st.order||!st.rows.length)return null;const G=[];const tol=0.35;const OL=ordLines();
     const add=(a,b,f,q,label)=>{a=+a;b=+b;if(!(a>0&&b>0))return;const L=Math.max(a,b),Sm=Math.min(a,b);let g=G.find(x=>Math.abs(x.L-L)<=tol&&Math.abs(x.S-Sm)<=tol);if(!g){g={L,S:Sm,ord:0,tab:0,ol:[],tl:[]};G.push(g)}g[f]+=q;(f==='ord'?g.ol:g.tl).push(label)};
-    for(const l of st.order.lines)add(l.a,l.b,'ord',l.qty,`${l.text.replace(/\s+/g,' ').trim()}`);
+    for(const l of OL)add(l.a,l.b,'ord',l.qty,`${l.text.replace(/\s+/g,' ').trim()}`);
     for(const r of st.rows)add(r.h,r.w,'tab',r.qty||0,`${(r.name+(r.alt?' '+r.alt:'')).trim()} · ${r.qty||0}${K.skipRx&&K.skipRx.test(r.name+' '+r.alt)?' ('+K.skipWhy.replace(/^לא נכנס – /,'')+')':''}`);
     /* same length, short side a little off (4×70 in one, 5×70 in the other) = the same product */
     for(const g of G){if(g.tab||!g.ord)continue;const h=G.find(x=>x!==g&&!x.ord&&x.tab&&!x.gone&&Math.abs(x.L-g.L)<=tol&&Math.abs(x.S-g.S)<=1.2);if(h){g.tab=h.tab;g.tl=h.tl;g.near=`${fmt(h.S)}×${fmt(h.L)}`;h.gone=1}}
@@ -3986,7 +3994,7 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
       const its=items().slice().sort((a,b)=>fit(b)-fit(a));return`<option value="">— אין —</option>`+its.map(it=>`<option value="${it.id}" ${r.iid===it.id?'selected':''}>${fit(it)?'':'≠ '}${esc(it.name)} · ${sizeOf(it)}</option>`).join('')};
     const rws=st.rows.map((r,i)=>`<tr><td dir="auto">${esc(r.name)}${r.alt?` <span class="small muted">${esc(r.alt)}</span>`:''}${r.notes?`<div class="small muted" style="white-space:normal;max-width:260px">${esc(r.notes)}</div>`:''}</td><td class="tgn">${fmt(r.h)}×${fmt(r.w)}</td><td><input type="number" min="0" data-o="qty" data-i="${i}" value="${r.qty}"></td><td><select data-o="iid" data-i="${i}" class="${r.iid?'':'tgmiss'}">${itOpts(r)}</select><div class="small ${/⚠/.test(r.why||'')?'tgerr':'muted'}">${esc(r.why||'')}</div></td></tr>`).join('');
     const sumRows=Object.entries(T).map(([id,n])=>{const it=itemById(id);return it?`<li>${esc(it.name)} · ${sizeOf(it)} ס״מ · <b>${n}</b></li>`:''}).join('');
-    const ordTot=st.order?st.order.total:0;
+    const ordTot=ordLines().reduce((a,l)=>a+l.qty,0);
     ov.innerHTML=`<div class="dlg tgdlg optdlg" role="dialog" aria-modal="true" aria-label="אופטיקנה"><header><h2>אופטיקנה · ${K.title} · עבודה חדשה</h2><button class="btn sm" data-o="x" aria-label="סגירה">✕</button></header><div class="body">
       <section class="tgsec"><label class="optdrop optone"><b>גררי לכאן את כל הקבצים, או לחצי לבחירה</b><span class="small muted">הזמנה (PDF), טבלת הלקוח (xlsx) וכל קובצי העבודה (PDF) – יחד או בכמה פעמים. המערכת מזהה לבד מה כל קובץ.</span>
         <span class="optstat"><span class="${st.order?'optok':'optno'}">${st.order?'✓':'○'} הזמנה${st.order?' '+esc(st.orderNo||'')+' · '+ordTot+' יח׳':''}</span><span class="${st.xname?'optok':'optno'}">${st.xname?'✓':'○'} טבלה${st.xname?' · '+st.rows.length+' שורות':''}</span><span class="${st.pdfs?'optok':'optno'}">${st.pdfs?'✓':'○'} קבצים${st.pdfs?' · '+st.pdfs+' קבצים, '+st.pages+' עמודים':''}</span></span>
@@ -4032,7 +4040,7 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
         busy(false);st.pdfs+=work.length-bad.length;st.pages+=pages;renderAll();if(bad.length)other.push(...bad.map(n=>({name:n})))}
       for(const f of xl){st.msg='קוראת את הטבלה…';st.err=0;draw();st.rows=await OPT.parseXlsx(new Uint8Array(await f.arrayBuffer()));st.allRows=null;st.xname=f.name}
       busy(true,'מתאים שורות לקבצים…');await doMatch();busy(false);
-      const parts=[];if(st.order)parts.push(`בהזמנה ${st.order.total} יח׳`);if(st.xname)parts.push(`בטבלה ${st.rows.length} שורות, ${st.rows.reduce((a,r)=>a+r.qty,0)} יח׳`+(st.sheetNote?` (גיליון ״${st.sheetNote}״)`:''));if(st.pdfs)parts.push(`${st.pdfs} קבצים`);
+      const parts=[];if(st.order)parts.push(`בהזמנה ${ordLines().reduce((a,l)=>a+l.qty,0)} יח׳ ${K.title}`);if(st.xname)parts.push(`בטבלה ${st.rows.length} שורות, ${st.rows.reduce((a,r)=>a+r.qty,0)} יח׳`+(st.sheetNote?` (גיליון ״${st.sheetNote}״)`:''));if(st.pdfs)parts.push(`${st.pdfs} קבצים`);
       st.msg=(other.length?`לא הצלחתי לקרוא: ${other.map(f=>f.name).join(', ')}. `:'')+parts.join(' · ')+(st.xname&&!st.rows.length?' · ⚠ לא מצאתי בטבלה שורות עם גובה, רוחב וכמות':'');st.err=!!other.length||(st.xname&&!st.rows.length);draw()}
     catch(err){busy(false);st.msg='לא הצלחתי לקרוא את הקובץ: '+(err&&err.message||err);st.err=1;draw()}};
   /* files can be dropped anywhere on the window */
