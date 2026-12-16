@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="310">
+<meta name="app-version" content="311">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -4008,7 +4008,7 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
         <label class="field">חומר<select data-o="media">${medOpts()}</select></label><label class="field">רוחב גליל (ס״מ)<input type="number" step="0.1" data-o="W" value="${cfg.W}"></label><label class="field">אורך מקסימלי (ס״מ)<input type="number" step="1" data-o="Lmax" value="${cfg.Lmax}"></label>
         <label class="field">שוליים למעלה (ס״מ)<input type="number" step="0.1" data-o="mt" value="${cfg.mt}"></label><label class="field">שוליים למטה (ס״מ)<input type="number" step="0.1" data-o="mb" value="${cfg.mb}"></label><label class="field">שוליים בצדדים (ס״מ)<input type="number" step="0.1" data-o="ms" value="${cfg.ms}"></label>
         <label class="field">גלישה (מ״מ)<input type="number" step="0.5" data-o="bleed" value="${cfg.bleed}"></label></div>
-        <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>${S.nest.group?`כל סוג מסודר כבלוק אחד (צמודים, חיתוך אחד), ובין סוג לסוג ${fmt(typeGap()/10)} ס״מ מרווח. משנים ב״סוגים יחד״ בטאב עמודים.`:'העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.'}</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
+        <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>${S.nest.group&&kind==='shk'?`כל סוג מסודר כבלוק אחד (צמודים, חיתוך אחד), ובין סוג לסוג ${fmt(typeGap()/10)} ס״מ מרווח. משנים ב״סוגים יחד״ בטאב עמודים.`:'העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.'}</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
       </div><footer><button class="btn primary" data-o="build" ${sum?'':'disabled'}>בנה עבודה</button><button class="btn" data-o="x">ביטול</button></footer></div>`};
   const doMatch=async()=>{if(st.allRows)st.rows=st.allRows;st.sheetNote='';if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its);
     /* a workbook with several sheets: keep only the sheets whose rows have files here (the others belong to another product) */
@@ -4072,7 +4072,7 @@ function optBuild(st,cfg){const T={};for(const r of st.rows)if(r.iid&&r.qty>0)T[
   const pieces=[];let ti=0;for(const id of ids){const it=itemById(id);const b=box(it);ti++;for(let k=0;k<T[id];k++)pieces.push({id,w:Math.round(b.netW*100)/100,h:Math.round(b.netH*100)/100,t:ti,ta:b.netW*b.netH*T[id]})}
   const tooBig=ids.filter(id=>{const b=box(itemById(id));return!((b.netW<=aw&&b.netH<=al)||(b.netH<=aw&&b.netW<=al))});
   if(tooBig.length)return{ok:false,msg:'לא נכנס בגליל: '+tooBig.map(id=>itemById(id).name).join(', ')};
-  const P=(S.nest.group&&OPT.groupPack(pieces,aw,al,typeGap()))||OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
+  const P=(S.nest.group&&st.kind==='shk'&&OPT.groupPack(pieces,aw,al,typeGap()))||OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
   const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);optMarks();
   const others={};for(const t of textMarks())others[t.id]=t.id==='opt_top'||t.id==='opt_bot';
   const sheets=P.bins.map(bin=>{const usedW=Math.max(...bin.used.map(u=>u.x+u.w));const ox=ms+(aw-usedW)/2;const len=Math.ceil(bin.len+mt+mb);
