@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="307">
+<meta name="app-version" content="308">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -527,7 +527,7 @@ input[type=number]{width:78px;text-align:left;direction:ltr;font-family:var(--f-
           <input type="file" id="fileIn" accept=".pdf,.png,.jpg,.jpeg,.svg,application/pdf,image/png,image/jpeg,image/svg+xml" multiple hidden>
         </label>
         <div class="row pgtools">
-          <label class="chk"><input type="checkbox" id="groupTogether"> קבץ סוגים</label>
+          <label class="chk" title="כל סוג מסודר כבלוק אחד מסודר, עם מרווח בין סוג לסוג"><input type="checkbox" id="groupTogether"> סוגים יחד</label><label class="chk" id="typeGapWrap" title="המרווח בין סוג לסוג על הגיליון">מרווח <input data-cm type="number" id="typeGap" min="0" step="5" style="width:40px;padding:2px 3px"> ס״מ</label>
           <label class="chk" id="selAllWrap" hidden><input type="checkbox" id="selAllItems"> בחר הכל</label>
           <button class="btn sm danger" id="delSelBtn" hidden></button>
           <button class="btn sm" id="expAll" hidden></button>
@@ -1037,7 +1037,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');
   if(s){if(Array.isArray(s.media)&&s.media.length)S.media=s.media;if(Array.isArray(s.subs))S.subs=s.subs;if(s.active)S.active=s.active;
     for(const k of['marks','nest','cfg'])if(s[k])Object.assign(S[k],s[k]);if(s.dpi)S.dpi=s.dpi;if(s.unit)S.unit=s.unit;if(typeof s.wire==='boolean'||s.wire==='lines')S.wire=s.wire}
 }catch(e){}
-if(!S.nest.gapV2){S.nest.gap=0;S.nest.gapV2=1}if(S.nest.defBleed==null)S.nest.defBleed=3;
+if(!S.nest.gapV2){S.nest.gap=0;S.nest.gapV2=1}if(!S.nest.grpV2){S.nest.group=true;S.nest.grpV2=1}if(S.nest.typeGap==null)S.nest.typeGap=10;if(S.nest.defBleed==null)S.nest.defBleed=3;
 if(!S.media.some(m=>m.id===S.active))S.active=S.media[0].id;
 function normCfg(){if(!S.cfg.outCut||/^(cut|cutcontour)$/i.test(S.cfg.outCut))S.cfg.outCut='Cut';if(!S.cfg.outCrease||/^crease$/i.test(S.cfg.outCrease))S.cfg.outCrease='Crease';if(!S.cfg.outKiss||/^kiss-?cut$/i.test(S.cfg.outKiss))S.cfg.outKiss='Kiss-cut';if(!S.cfg.outVcut)S.cfg.outVcut='V-CUT';if(S.cfg.vcutNames==null)S.cfg.vcutNames='V-CUT, VCut, V-Groove, VGroove'}normCfg();if(!S.cfg.kissNames)S.cfg.kissNames='Kiss-cut, KissCut, Kiss, Half-cut, HalfCut';
 S.cfg.cutNames=S.cfg.cutNames.split(',').map(x=>x.trim()).filter(x=>x&&!/^kiss/i.test(x.replace(/[\s_-]/g,''))).join(', ');
@@ -1611,6 +1611,11 @@ async function autoNest(){
       while(queue.length){const sh={sid:nid('s'),mediaId:m.id,manual:false,placements:[]};if(duplex!==null)sh.duplex=duplex;
         {const gi=[...new Set(queue.filter(q=>q.cols>0||isJmp(q)))];for(const g of gi){const n=queue.filter(q=>q===g).length;const got=placeFixed(sh,g,n).length;let left=got;queue=queue.filter(q=>{if(q===g&&left>0){left--;return false}return true})}}
         if(!queue.length){made.push(sh);break}
+        if(grpOn()){const left=new Map();for(const q of queue)left.set(q,(left.get(q)||0)+1);const ar=q=>{const b=box(q);return b.PW*b.PH*left.get(q)};
+          for(const q of [...left.keys()].sort((u,v)=>ar(v)-ar(u))){const got=placeBlock(sh,q,left.get(q)).length;left.set(q,left.get(q)-got)}
+          const rest=[];for(const q of queue){if(left.get(q)>0){rest.push(q);left.set(q,left.get(q)-1)}}
+          if(!sh.placements.length){rest.forEach(it=>tooBig.add(it.id));break}
+          made.push(sh);queue=rest;if(made.length>300)break;continue}
         const eng=engineFor(sh);const rest=[];const failed=new Set();
         for(let qi=0;qi<queue.length;qi++){const it=queue[qi];if(failed.has(it.id)){rest.push(it);continue}
           if(eng.placePair&&queue[qi+1]===it&&!failed.has(it.id+'|pair')){if(eng.placePair(it)){qi++;continue}failed.add(it.id+'|pair')}
@@ -1619,7 +1624,7 @@ async function autoNest(){
         made.push(sh);queue=rest;if(made.length>300)break}
       const fills=ordered.filter(it=>it.fill&&mine(it));
       if(fills.length){if(!made.length){const sh={sid:nid('s'),mediaId:m.id,manual:false,placements:[],minLen:0};if(duplex!==null)sh.duplex=duplex;made.push(sh)}for(const sh of made)fillSheet(sh,fills)}
-      made.forEach(compactSheet);auto.push(...made)}
+      made.forEach(x=>{if(!x._grp)compactSheet(x)});auto.push(...made)}
     for(const x of auto)x._dirty=1;S.sheets=[...manual,...auto];S.cur=auto.length&&!manual.length?0:Math.min(S.cur,Math.max(0,S.sheets.length-1));S.sel.clear();
     busy(false);renderAll();
     if(tooBig.size)toast(`לא נכנס על ${m.name}: ${[...tooBig].map(id=>itemById(id).name).join(', ')}`);
@@ -2201,7 +2206,35 @@ function newManualSheet(mediaId){const m=mediaById(mediaId);const sh={sid:nid('s
 function fillSig(it,sh){const b=box(it);return [sh.sid,sh.placements.length,it.sx,it.sy,b.B,it.space,it.orient].join('|')}
 function canAdd(it){const sh=curSheet();if(!sh)return true;if(it.fill)return it._fillSig!==fillSig(it,sh);return (countPlaced([sh])[it.id]||0)<(it.qty|0)}
 function rollLim(sh){const m=mediaOf(sh);if(m.type!=='roll')return null;return sh.len>0?Math.min(+m.h,sh.len):+m.h}
-function placeOn(sh,it,n){uncenter(sh);sh._dirty=1;if(isJmp(it))return placeJumpers(sh,it,n);if(it.cols>0)return placeGrid(sh,it,n);const L=rollLim(sh);const eng=engineFor(sh,L!=null?L:undefined,[it]);const made=[];let left=n;
+/* "keep types together": every page type is laid out as one tidy block (rows x columns) of its own copies,
+   blocks sit next to each other with a clear gap between types (S.nest.typeGap, mm). Uses a little more material, saves sorting time. */
+function grpOn(){return !!S.nest.group}
+function typeGap(){return Math.max(0,+(S.nest.typeGap??10)||0)}
+function placeBlock(sh,it,n,opt){opt=opt||{};if(n<=0)return[];const a=areaOf(sh);const m=mediaOf(sh);const L=opt.len!=null?opt.len:(m.type==='roll'?rollLim(sh):null);
+  const ah=(L!=null?L:+m.h)-2*a.y;const tg=typeGap();
+  let smax=Math.max(+S.nest.gap||0,tg);for(const o of S.items)smax=Math.max(smax,spacing(o));
+  let Bm=0;for(const o of S.items)Bm=Math.max(Bm,box(o).B);
+  const pk=new Packer(a.x+Bm,a.y+Bm,a.w-2*Bm,ah-2*Bm,smax);
+  for(const p of sh.placements){const o=itemById(p.iid);if(!o)continue;const nb=polysBB(netPolys(o,p));const[sx,sy]=spaceXY(o,p.rot,p.fx,p.fy);
+    /* another type's copies keep the type gap */
+    const g=o.id===it.id?0:tg;pk.occupy(nb.x0,nb.y0,nb.x1-nb.x0+Math.max(sx,g),nb.y1-nb.y0+Math.max(sy,g))}
+  let best=null;
+  for(const r of rotsFor(it)){const[s,sy]=spaceXY(it,r);const nb=polysBB(netPolys(it,{x:0,y:0,rot:r,fx:false,fy:false}));const w=nb.x1-nb.x0,h=nb.y1-nb.y0;
+    const G=Math.max(tg,s),GY=Math.max(tg,sy);
+    const maxC=Math.max(1,Math.floor((a.w-2*Bm+s)/(w+s)+1e-6)),maxR=Math.max(1,Math.floor((ah-2*Bm+sy)/(h+sy)+1e-6));
+    for(let c=1;c<=Math.min(maxC,n);c++){for(let rows=Math.min(Math.ceil(n/c),maxR);rows>=1;rows--){const k=Math.min(n,rows*c);
+        if(best&&k<best.k)break;
+        const bw=c*w+(c-1)*s,bh=rows*h+(rows-1)*sy;const pos=pk.find(bw,bh,G,GY);if(!pos)continue;
+        const bot=pos.y+bh;const sc=[-k,Math.round(bot),Math.round(pos.x),r?1:0];
+        if(!best||sc[0]<best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]<best.sc[1]||(sc[1]===best.sc[1]&&(sc[2]<best.sc[2]||(sc[2]===best.sc[2]&&sc[3]<best.sc[3]))))))best={sc,k,c,r,pos,w,h,s,sy,ox:nb.x0,oy:nb.y0};
+        break}}}
+  if(!best)return[];
+  /* a small leftover piece of a type is not squeezed into a corner of a busy sheet: it goes whole to the next sheet */
+  if(best.k<n&&!opt.anyPart&&sh.placements.some(p=>p.iid!==it.id)&&best.k<n*0.5)return[];
+  const made=[];for(let k=0;k<best.k;k++){const ci=k%best.c,ri=Math.floor(k/best.c);
+    const p={pid:nid('p'),iid:it.id,x:Math.round((best.pos.x+ci*(best.w+best.s)-best.ox)*1000)/1000,y:Math.round((best.pos.y+ri*(best.h+best.sy)-best.oy)*1000)/1000,rot:best.r,fx:false,fy:false};sh.placements.push(p);made.push(p)}
+  sh._grp=1;return made}
+function placeOn(sh,it,n){uncenter(sh);sh._dirty=1;if(isJmp(it))return placeJumpers(sh,it,n);if(it.cols>0)return placeGrid(sh,it,n);if(grpOn())return placeBlock(sh,it,n);const L=rollLim(sh);const eng=engineFor(sh,L!=null?L:undefined,[it]);const made=[];let left=n;
   const fits=p=>!outOfArea(sh).has(p.pid);const drop=p=>{sh.placements=sh.placements.filter(q=>q!==p)};
   while(left>0){if(left>=2&&eng.placePair){const pr=eng.placePair(it);if(pr){if(pr.every(fits)){made.push(...pr);left-=2;continue}pr.forEach(drop);}}
     const p=eng.place(it);if(!p)break;if(!fits(p)){drop(p);break}made.push(p);left--}
@@ -2355,7 +2388,7 @@ function showTab(t){$$('.side .tabs button').forEach(x=>x.setAttribute('aria-sel
 
 function renderItems(){
   const el=$('#items');const totals=countPlaced(S.sheets);
-  $('#groupTogether').checked=!!S.nest.group;
+  $('#groupTogether').checked=!!S.nest.group;$('#typeGap').value=typeGap();$('#typeGapWrap').hidden=!S.nest.group;
   {const sa=$('#selAllItems');const n=S.items.filter(i=>S.isel.has(i.id)).length;$('#selAllWrap').hidden=!S.items.length;sa.checked=n>0&&n===S.items.length;sa.indeterminate=n>0&&n<S.items.length}
   {const b=$('#expAll');const anyOpen=S.items.some(i=>i.open)||Object.values(S.fileOpen).some(Boolean);b.hidden=!S.items.length;b.textContent=anyOpen?'▴ סגור הכל':'▾ פתח הכל';b.dataset.open=anyOpen?'1':''}
   $('#sampleNote').innerHTML=S.items.some(i=>i.sample)?`<div class="sample-note"><span>אלה עמודי דוגמה כדי לראות איך זה עובד.</span><button class="btn sm" data-act="clearSamples">נקה דוגמאות</button></div>`:'';
@@ -2982,7 +3015,8 @@ itemsEl.addEventListener('click',e=>{const fgb=e.target.closest('[data-fg]');if(
   renderItems();renderProps();renderStage();renderStrip()});
 $('#sampleNote').addEventListener('click',e=>{if(!e.target.closest('[data-act="clearSamples"]'))return;snap();const ids=new Set(S.items.filter(i=>i.sample).map(i=>i.id));S.items=S.items.filter(i=>!i.sample);
   for(const sh of S.sheets)sh.placements=sh.placements.filter(p=>!ids.has(p.iid));S.sheets=S.sheets.filter(sh=>sh.placements.length);S.cur=0;S.sel.clear();S.isel.clear();renderAll()});
-$('#groupTogether').addEventListener('change',e=>{S.nest.group=e.target.checked;saveSettings()});
+$('#groupTogether').addEventListener('change',e=>{S.nest.group=e.target.checked;$('#typeGapWrap').hidden=!S.nest.group;saveSettings()});
+$('#typeGap').addEventListener('change',e=>{S.nest.typeGap=Math.max(0,parseFloat(e.target.value)||0);saveSettings()});
 $('#selAllItems').addEventListener('change',e=>{S.isel=e.target.checked?new Set(S.items.map(i=>i.id)):new Set();renderItems();renderProps();renderStage();renderStrip()});
 $('#delSelBtn').addEventListener('click',async()=>{const b=$('#bulk [data-pa=delsel]');if(b){b.click();return}
   const T=propTargets();if(!T.length)return;const r=await modal('מחיקת עמוד',`<p>למחוק את העמוד <b>${esc(T[0].name||'')}</b> מהעבודה, כולל כל העותקים שלו על הגיליונות?</p><p class="hint">אפשר לבטל עם Ctrl+Z.</p>`,[{v:'del',label:'מחק',primary:true},{v:'no',label:'ביטול'}]);
