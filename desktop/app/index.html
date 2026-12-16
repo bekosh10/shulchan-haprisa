@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="306">
+<meta name="app-version" content="307">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3737,8 +3737,8 @@ function tgBuild(st,cfg){
 
 /* ==================== לקוחות קבועים · אופטיקנה: order PDF + client xlsx + PDFs -> sheets on a 122 roll ==================== */
 /* two Opticana products, each with its own settings: magnets on metallic paper (roll 122) and lit transparencies (roll 120) */
-const OPT_KINDS={mag:{key:'opt',title:'מגנטים',sheetRx:/מגנט/,suffix:'_Opticana',def:{W:122,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}},
-  shk:{key:'optShk',title:'שקפים',sheetRx:/שק[ףפ]/,suffix:'_Opticana_Shkafim',def:{W:120,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}}};
+const OPT_KINDS={mag:{key:'opt',title:'מגנטים',sheetRx:/מגנט/,sizes:[[165,85],[83,84],[40,30],[105,40],[161,65],[83,66.4],[165,83.5],[90.3,83.5],[83,80],[89,68],[161,81],[41.4,188],[41.5,188.5],[41.5,190],[37,197]],suffix:'_Opticana',def:{W:122,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}},
+  shk:{key:'optShk',title:'שקפים',skipRx:/כובש/,skipWhy:'לא נכנס – כובש מדף (לא שקף)',sheetRx:/שק[ףפ]/,sizes:[[6,19.5],[10.2,17.2],[7.2,20],[10.5,19.5],[17,17],[4,70],[4,98],[17,19]],suffix:'_Opticana_Shkafim',def:{W:120,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}}};
 function optSettings(kind){const K=OPT_KINDS[kind]||OPT_KINDS.mag;S.cfg[K.key]=Object.assign({},K.def,S.cfg[K.key]||{});return S.cfg[K.key]}
 const OPT=(()=>{
   const num=v=>{if(typeof v==='number')return isFinite(v)?v:null;const s=String(v==null?'':v).trim().replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)?parseFloat(s):null};
@@ -3807,8 +3807,13 @@ const OPT=(()=>{
     for(const p of pages)p.v=await vec(p.it.thumb);
     const fit=(r,p)=>(Math.abs(p.w-r.w)<=tol&&Math.abs(p.h-r.h)<=tol)||(Math.abs(p.w-r.h)<=tol&&Math.abs(p.h-r.w)<=tol);
     for(const r of rows){r.v=[];for(const b of r.imgs){const v=await vec(b);if(v)r.v.push(v)}}
-    const pick=(r,name)=>{const cand=pages.filter(p=>fit(r,p));if(!cand.length)return{iid:'',why:'אין קובץ במידה הזו'};
-      const files=[...new Set(cand.map(p=>p.fid))].map(fid=>{const ps=cand.filter(p=>p.fid===fid);return{fid,ps,sc:nameScore(name,ps[0].file)+(r.loc?nameScore(r.loc,ps[0].file):0)}}).sort((a,b)=>b.sc-a.sc);/* the branch column (e.g. ״אבנת, גראנד באר שבע״) counts too */
+    const near=(r,p)=>{const R=[r.w,r.h].sort((a,b)=>b-a),P=[p.w,p.h].sort((a,b)=>b-a);return Math.abs(R[0]-P[0])<=tol&&Math.abs(R[1]-P[1])<=1.2};
+    const pick=(r,name)=>{const cand=pages.filter(p=>fit(r,p));
+      if(!cand.length){/* same length, the short side up to 1.2 cm off (strip 4×70 in the table, 5×70 in the file) – a page no other row fits exactly */
+        const nc=pages.filter(p=>near(r,p)&&!rows.some(x=>x!==r&&fit(x,p))).map(p=>({p,s:nameScore(name,p.file)-Math.abs(Math.min(p.w,p.h)-Math.min(r.w,r.h))/10})).sort((a,b)=>b.s-a.s);
+        if(nc.length){const p=nc[0].p;return{iid:p.it.id,why:`⚠ מידה קרובה: בטבלה ${fmt(r.h)}×${fmt(r.w)}, בקובץ ${fmt(Math.round(p.h*10)/10)}×${fmt(Math.round(p.w*10)/10)} – יודפס במידת הקובץ`}}
+        return{iid:'',why:'אין קובץ במידה הזו'}}
+      const files=[...new Set(cand.map(p=>p.fid))].map(fid=>{const ps=cand.filter(p=>p.fid===fid);return{fid,ps,sc:nameScore(name,ps[0].file)+(r.loc?nameScore(r.loc,ps[0].file):0)+(/גנרי|כללי|general|generic/i.test(ps[0].file)?0.05:0)}}).sort((a,b)=>b.sc-a.sc);/* with no word in common, a generic file (גנרי/כללי) comes first *//* the branch column (e.g. ״אבנת, גראנד באר שבע״) counts too */
       const f=files[0];let why=files.length>1?(f.sc>files[1].sc?'לפי שם הקובץ':'⚠ כמה קבצים במידה הזו, לבדוק'):'לפי מידה';
       if(f.ps.length===1)return{iid:f.ps[0].it.id,why};
       /* several pages in this file: picture first, then words */
@@ -3919,9 +3924,13 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
       </div><footer><button class="btn primary" data-o="build" ${sum?'':'disabled'}>בנה עבודה</button><button class="btn" data-o="x">ביטול</button></footer></div>`};
   const doMatch=async()=>{if(st.allRows)st.rows=st.allRows;st.sheetNote='';if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its);
     /* a workbook with several sheets: keep only the sheets whose rows have files here (the others belong to another product) */
+    if(K.skipRx)for(const r of st.rows)if(K.skipRx.test(r.name+' '+r.alt)){r.iid='';r.why=K.skipWhy}
     let shs=[...new Set(st.rows.map(r=>r.sheet||0))];
-    if(shs.length>1){/* by the sheet name: this product's sheet, or at least not the other product's */const nm=k=>(st.rows.find(r=>(r.sheet||0)===k)||{}).sheetName||'';const oth=Object.keys(OPT_KINDS).filter(k=>k!==st.kind).map(k=>OPT_KINDS[k].sheetRx);
-      let keep=shs.filter(k=>K.sheetRx.test(nm(k)));if(!keep.length)keep=shs.filter(k=>!oth.some(rx=>rx.test(nm(k))));
+    if(shs.length>1){/* the sheet is chosen by its name and by the sizes in it (the products' sizes stay the same), never by its place in the workbook */
+      const nm=k=>(st.rows.find(r=>(r.sheet||0)===k)||{}).sheetName||'';const othK=Object.keys(OPT_KINDS).filter(k=>k!==st.kind).map(k=>OPT_KINDS[k]);
+      const hasSize=(r,L)=>(L||[]).some(([a,b])=>(Math.abs(r.h-a)<0.35&&Math.abs(r.w-b)<0.35)||(Math.abs(r.h-b)<0.35&&Math.abs(r.w-a)<0.35));
+      const score=k=>{const rs=st.rows.filter(r=>(r.sheet||0)===k);let v=(K.sheetRx.test(nm(k))?10:0)-(othK.some(o=>o.sheetRx.test(nm(k)))?10:0);for(const r of rs){if(hasSize(r,K.sizes))v++;if(othK.some(o=>hasSize(r,o.sizes)))v--}return v};
+      const sc=shs.map(k=>({k,v:score(k)}));const top=Math.max(...sc.map(x=>x.v));let keep=top>0?sc.filter(x=>x.v===top).map(x=>x.k):[];
       if(keep.length&&keep.length<shs.length){st.allRows=st.allRows||st.rows;st.rows=st.rows.filter(r=>keep.includes(r.sheet||0));shs=keep;st.sheetNote=keep.map(nm).filter(Boolean).join(', ')}}
     if(shs.length>1){const hit=shs.filter(k=>st.rows.some(r=>(r.sheet||0)===k&&r.iid));if(hit.length&&hit.length<shs.length){st.allRows=st.allRows||st.rows;st.rows=st.rows.filter(r=>hit.includes(r.sheet||0));st.sheetNote=[...new Set(st.rows.map(r=>r.sheetName).filter(Boolean))].join(', ')}}};
   /* one place for everything: xlsx = the table; a small PDF with "SO…" = the order; every other PDF = a work file */
