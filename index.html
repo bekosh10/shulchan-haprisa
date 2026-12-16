@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="308">
+<meta name="app-version" content="309">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3903,7 +3903,33 @@ const OPT=(()=>{
     for(const sd of[777,4242,9001]){const g=packGreedy(pieces,W,L,40,sd);if(g)judge(g,'greedy')}
     for(let k=0;k<600&&performance.now()-t0<2500;k++){const pr={};for(const t of types)pr[t]=rnd();const mix=k%3===2;const ps=pieces.map(p=>Object.assign({},p,{ta:mix?rnd():pr[p.t]}));judge(pack(ps,W,L,'group',k%2?'cp':'bl'),'rnd')}
     return best}
-  return{parseXlsx,parseOrder,match,bestPack,nameScore}})();
+  /* "keep types together": each design is one block of rows x columns (copies butted, one cut), blocks apart by `gap` mm.
+     A design that does not fit whole goes on as one big block and the rest continues on the next sheet. */
+  function groupPack(pieces,W,L,gap){const T=new Map();for(const p of pieces){if(!T.has(p.t))T.set(p.t,{t:p.t,id:p.id,w:p.w,h:p.h,list:[]});T.get(p.t).list.push(p)}
+    const types=[...T.values()];
+    const run=sortFn=>{const left=new Map(types.map(t=>[t,t.list.slice()]));const ord=types.slice().sort(sortFn);const bins=[];let guard=0;
+      while([...left.values()].some(l=>l.length)&&guard++<200){const bin={free:[{x:0,y:0,w:W+gap,h:L+gap}],used:[]};
+        const occ=(x,y,w,h)=>{const r={x,y,w,h};const nf=[];for(const f of bin.free){if(r.x>=f.x+f.w-1e-6||r.x+r.w<=f.x+1e-6||r.y>=f.y+f.h-1e-6||r.y+r.h<=f.y+1e-6){nf.push(f);continue}
+            if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.w<f.x+f.w)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.h<f.y+f.h)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h})}
+          bin.free=nf.filter((a,i)=>a.w>0.01&&a.h>0.01&&!nf.some((b,j)=>j!==i&&b.x<=a.x+1e-6&&b.y<=a.y+1e-6&&b.x+b.w>=a.x+a.w-1e-6&&b.y+b.h>=a.y+a.h-1e-6&&(j<i||!(a.x<=b.x+1e-6&&a.y<=b.y+1e-6&&a.x+a.w>=b.x+b.w-1e-6&&a.y+a.h>=b.y+b.h-1e-6))))};
+        for(const ty of ord){const rest=left.get(ty);const n=rest.length;if(!n)continue;let best=null;
+          for(const[w,h,rot]of[[ty.w,ty.h,0],[ty.h,ty.w,90]]){const maxC=Math.floor(W/w+1e-6),maxR=Math.floor(L/h+1e-6);if(!maxC||!maxR)continue;
+            for(let c=1;c<=Math.min(maxC,n);c++)for(let rows=Math.min(Math.ceil(n/c),maxR);rows>=1;rows--){const k=Math.min(n,rows*c);if(best&&k<best.k)break;const bw=c*w,bh=rows*h;let pos=null;
+              for(const f of bin.free)if(bw+gap<=f.w+1e-6&&bh+gap<=f.h+1e-6&&f.x+bw<=W+1e-6&&f.y+bh<=L+1e-6){if(!pos||f.y+bh<pos.y+pos.bh-1e-6||(Math.abs(f.y+bh-pos.y-pos.bh)<1e-6&&f.x<pos.x))pos={x:f.x,y:f.y,bh}}
+              if(!pos)continue;const sc=[-k,pos.y+bh,pos.x,rot];if(!best||sc[0]<best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]<best.sc[1]-1e-6||(Math.abs(sc[1]-best.sc[1])<1e-6&&(sc[2]<best.sc[2]||(sc[2]===best.sc[2]&&sc[3]<best.sc[3]))))))best={sc,k,c,w,h,rot,x:pos.x,y:pos.y};break}}
+          if(!best)continue;
+          if(best.k<n&&bin.used.length&&best.k<n*0.5)continue;
+          for(let i=0;i<best.k;i++){const ci=i%best.c,ri=Math.floor(i/best.c);bin.used.push({x:best.x+ci*best.w,y:best.y+ri*best.h,w:best.w,h:best.h,rot:best.rot,t:ty.t,p:rest[i]})}
+          const full=Math.floor(best.k/best.c),last=best.k-full*best.c;
+          if(full)occ(best.x,best.y,best.c*best.w+gap,full*best.h+gap);if(last)occ(best.x,best.y+full*best.h,last*best.w+gap,best.h+gap);
+          left.set(ty,rest.slice(best.k))}
+        if(!bin.used.length)return null;bins.push({used:bin.used,len:Math.max(...bin.used.map(u=>u.y+u.h))})}
+      return bins};
+    const area=t=>t.w*t.h*t.list.length;let best=null;
+    for(const f of[(a,b)=>area(b)-area(a),(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||area(b)-area(a),(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||area(b)-area(a),(a,b)=>b.list.length-a.list.length]){const r=run(f);if(!r)continue;
+      const sc=r.length*1e7+r.reduce((a,b)=>a+b.len,0);if(!best||sc<best.sc)best={sc,bins:r}}
+    return best}
+  return{parseXlsx,parseOrder,match,bestPack,groupPack,nameScore}})();
 
 /* scale a net page up evenly so every side has at least `B` mm of bleed; the cut stays at the exact net size */
 function optScaleBleed(it,B){if(!it.optBase)it.optBase={sx:it.sx,sy:it.sy,trim:it.trim.slice(),bleed:it.bleed};const o=it.optBase;const[t,r,b,l]=o.trim;
@@ -3935,6 +3961,26 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
   const sizeOf=it=>{const b=box(it);return`${fmt(Math.round(b.netW)/10)}×${fmt(Math.round(b.netH)/10)}`};
   const medOpts=()=>{syncMedia();const cur=cfg.media&&S.media.some(m=>m.id===cfg.media)?cfg.media:S.active;return S.media.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')};
   const totals=()=>{const t={};for(const r of st.rows)if(r.iid&&r.qty>0)t[r.iid]=(t[r.iid]||0)+r.qty;return t};
+  /* our order (the SO PDF) against the client's table, size by size – what sales must change in the order */
+  const diffs=()=>{if(!st.order||!st.rows.length)return null;const G=[];const tol=0.35;
+    const add=(a,b,f,q,label)=>{a=+a;b=+b;if(!(a>0&&b>0))return;const L=Math.max(a,b),Sm=Math.min(a,b);let g=G.find(x=>Math.abs(x.L-L)<=tol&&Math.abs(x.S-Sm)<=tol);if(!g){g={L,S:Sm,ord:0,tab:0,ol:[],tl:[]};G.push(g)}g[f]+=q;(f==='ord'?g.ol:g.tl).push(label)};
+    for(const l of st.order.lines)add(l.a,l.b,'ord',l.qty,`${l.text.replace(/\s+/g,' ').trim()}`);
+    for(const r of st.rows)add(r.h,r.w,'tab',r.qty||0,`${(r.name+(r.alt?' '+r.alt:'')).trim()} · ${r.qty||0}${K.skipRx&&K.skipRx.test(r.name+' '+r.alt)?' ('+K.skipWhy.replace(/^לא נכנס – /,'')+')':''}`);
+    /* same length, short side a little off (4×70 in one, 5×70 in the other) = the same product */
+    for(const g of G){if(g.tab||!g.ord)continue;const h=G.find(x=>x!==g&&!x.ord&&x.tab&&!x.gone&&Math.abs(x.L-g.L)<=tol&&Math.abs(x.S-g.S)<=1.2);if(h){g.tab=h.tab;g.tl=h.tl;g.near=`${fmt(h.S)}×${fmt(h.L)}`;h.gone=1}}
+    return G.filter(g=>!g.gone).sort((a,b)=>((b.tab!==b.ord)-(a.tab!==a.ord))||b.L*b.S-a.L*a.S)};
+  const diffText=()=>{const D=diffs()||[];const bad=D.filter(g=>g.tab!==g.ord);const oT=D.reduce((a,g)=>a+g.ord,0),tT=D.reduce((a,g)=>a+g.tab,0);
+    const lines=[`הזמנה ${st.orderNo||''} · אופטיקנה · ${K.title}`,'הבדלים בין ההזמנה שלנו לטבלת הלקוח'+(st.xname?` (${st.xname})`:'')+':',''];
+    if(!bad.length)lines.push('אין הבדלים – ההזמנה תואמת לטבלה.');
+    for(const g of bad){const d=g.tab-g.ord;lines.push(`• ${fmt(g.S)}×${fmt(g.L)} ס״מ${g.near?` (בטבלה ${g.near})`:''}: בהזמנה ${g.ord}, בטבלה ${g.tab} → ${d>0?'להוסיף '+d:'להוריד '+(-d)}`);
+      for(const t of g.tl)lines.push(`    - ${t}`)}
+    lines.push('',`סה״כ: בהזמנה ${oT} · בטבלה ${tT}${tT!==oT?` · הפרש ${tT-oT>0?'+':''}${tT-oT}`:''}`);return lines.join('\n')};
+  const diffHtml=()=>{const D=diffs();if(!D)return'';const bad=D.filter(g=>g.tab!==g.ord).length;const oT=D.reduce((a,g)=>a+g.ord,0),tT=D.reduce((a,g)=>a+g.tab,0);
+    return`<section class="tgsec"><h4>ההזמנה שלנו מול טבלת הלקוח ${bad?`<span class="tgerr">· ${bad} ${bad>1?'מידות שונות':'מידה שונה'}</span>`:'<span class="optok">· תואם</span>'}</h4>
+      <div class="tgtbl"><table><thead><tr><th>מידה (ס״מ)</th><th>בהזמנה</th><th>בטבלת הלקוח</th><th>מה לעדכן בהזמנה</th></tr></thead><tbody>${D.map(g=>{const d=g.tab-g.ord;
+        return`<tr${d?' style="background:rgba(220,38,38,.07)"':''}><td class="tgn">${fmt(g.S)}×${fmt(g.L)}${g.near?`<div class="small muted">בטבלה ${esc(g.near)}</div>`:''}</td><td><b>${g.ord}</b>${g.ol.length?`<div class="small muted" style="white-space:normal;max-width:260px" dir="auto">${g.ol.map(esc).join('<br>')}</div>`:''}</td><td><b>${g.tab}</b>${g.tl.length?`<div class="small muted" style="white-space:normal;max-width:260px" dir="auto">${g.tl.map(esc).join('<br>')}</div>`:''}</td><td>${d?`<b class="tgerr">${d>0?'להוסיף '+d:'להוריד '+(-d)}</b>`:'<span class="optok">✓</span>'}</td></tr>`}).join('')}
+      <tr><td><b>סה״כ</b></td><td><b>${oT}</b></td><td><b>${tT}</b></td><td>${tT!==oT?`<b class="tgerr">${tT-oT>0?'+':''}${tT-oT}</b>`:'<span class="optok">✓</span>'}</td></tr></tbody></table></div>
+      <div class="row" style="gap:6px"><button class="btn sm primary" data-o="copydiff">העתק סיכום למכירות</button><button class="btn sm" data-o="savediff">הורד כקובץ</button><span class="small muted" id="diffMsg"></span></div></section>`};
   const draw=()=>{const T=totals();const sum=Object.values(T).reduce((a,b)=>a+b,0);const rowsSum=st.rows.reduce((a,r)=>a+(r.qty||0),0);
     const itOpts=r=>{const tol=0.35;const fit=it=>{const b=box(it);const w=b.netW/10,h=b.netH/10;return(Math.abs(w-r.w)<=tol&&Math.abs(h-r.h)<=tol)||(Math.abs(w-r.h)<=tol&&Math.abs(h-r.w)<=tol)};
       const its=items().slice().sort((a,b)=>fit(b)-fit(a));return`<option value="">— אין —</option>`+its.map(it=>`<option value="${it.id}" ${r.iid===it.id?'selected':''}>${fit(it)?'':'≠ '}${esc(it.name)} · ${sizeOf(it)}</option>`).join('')};
@@ -3949,12 +3995,12 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
         ${st.msg?`<p class="hint ${st.err?'tgerr':''}">${esc(st.msg)}</p>`:''}</section>
       ${st.rows.length?`<section class="tgsec"><h4>שורות בטבלה והקובץ של כל אחת</h4><div class="tgtbl"><table><thead><tr><th>שורה בטבלה</th><th>גובה×רוחב</th><th>כמות</th><th>קובץ / עמוד</th></tr></thead><tbody>${rws}</tbody></table></div>
         <div class="row" style="gap:6px"><button class="btn sm" data-o="rematch">התאמה מחדש</button></div>
-        <details><summary>סיכום לפי קובץ: ${sum} יח׳${ordTot?` · בהזמנה ${ordTot}`:''}${ordTot&&ordTot!==rowsSum?' <span class="tgerr">⚠ הכמות בטבלה שונה מההזמנה</span>':''}</summary><ul class="small">${sumRows}</ul></details></section>`:''}
+        ${diffHtml()}<details><summary>סיכום לפי קובץ: ${sum} יח׳${ordTot?` · בהזמנה ${ordTot}`:''}${ordTot&&ordTot!==rowsSum?' <span class="tgerr">⚠ הכמות בטבלה שונה מההזמנה</span>':''}</summary><ul class="small">${sumRows}</ul></details></section>`:''}
       <section class="tgsec"><details class="tgfold"><summary><h4>הגדרות</h4><span class="hint">גליל ${fmt(+cfg.W)} · עד ${fmt(+cfg.Lmax)} אורך · שוליים ${cfg.mt}/${cfg.mb}/${cfg.ms} · גלישה ${cfg.bleed} מ״מ</span></summary><div class="tggrid">
         <label class="field">חומר<select data-o="media">${medOpts()}</select></label><label class="field">רוחב גליל (ס״מ)<input type="number" step="0.1" data-o="W" value="${cfg.W}"></label><label class="field">אורך מקסימלי (ס״מ)<input type="number" step="1" data-o="Lmax" value="${cfg.Lmax}"></label>
         <label class="field">שוליים למעלה (ס״מ)<input type="number" step="0.1" data-o="mt" value="${cfg.mt}"></label><label class="field">שוליים למטה (ס״מ)<input type="number" step="0.1" data-o="mb" value="${cfg.mb}"></label><label class="field">שוליים בצדדים (ס״מ)<input type="number" step="0.1" data-o="ms" value="${cfg.ms}"></label>
         <label class="field">גלישה (מ״מ)<input type="number" step="0.5" data-o="bleed" value="${cfg.bleed}"></label></div>
-        <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
+        <ul class="tgrules"><li>כל גיליון מודפס פעם אחת (X1). כל עותק מקבל מקום משלו.</li><li>${S.nest.group?`כל סוג מסודר כבלוק אחד (צמודים, חיתוך אחד), ובין סוג לסוג ${fmt(typeGap()/10)} ס״מ מרווח. משנים ב״סוגים יחד״ בטאב עמודים.`:'העמודים צמודים בלי רווח, חיתוך אחד. סוגים זהים מרוכזים יחד ככל האפשר.'}</li><li>כל עמוד מוגדל בלי עיוות כך שיש לפחות ${cfg.bleed} מ״מ גלישה מכל צד. קו החיתוך בדיוק בנטו.</li><li>השוליים נמדדים עד קו החיתוך. בפס העליון והתחתון: שם העבודה ונקודות זונד (4 פינות + חמישית בימין למטה).</li></ul></details></section>
       </div><footer><button class="btn primary" data-o="build" ${sum?'':'disabled'}>בנה עבודה</button><button class="btn" data-o="x">ביטול</button></footer></div>`};
   const doMatch=async()=>{if(st.allRows)st.rows=st.allRows;st.sheetNote='';if(!st.rows.length)return;const its=items();if(!its.length)return;await OPT.match(st.rows,its);
     /* a workbook with several sheets: keep only the sheets whose rows have files here (the others belong to another product) */
@@ -4004,6 +4050,10 @@ function openOPT(kind){if(optState&&!kind)kind=optState.kind;kind=OPT_KINDS[kind
   ov.addEventListener('click',async e=>{const b=e.target.closest('[data-o]');if(e.target===ov){close();return}if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const t=b.dataset.o;
     if(t==='x'){close();return}
     if(t==='rematch'){await doMatch();draw();return}
+    if(t==='copydiff'){const txt=diffText();const msg=ov.querySelector('#diffMsg');let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+      if(!ok){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
+      if(msg)msg.textContent=ok?'✓ הועתק – אפשר להדביק במייל או בוואטסאפ':'לא הצלחתי להעתיק – נסי "הורד כקובץ"';return}
+    if(t==='savediff'){const blob=new Blob(['﻿'+diffText()],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${(st.orderNo||'order').replace(/^SO/i,'')}_Opticana_${st.kind==='shk'?'Shkafim':'Magnets'}_הבדלים.txt`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return}
     if(t==='build'){const r=optBuild(st,cfg);if(r.ok)close();else{st.msg=r.msg;st.err=1;draw()}}});
   draw()}
 function optMarks(){const T=textMarks();for(const[id,pos,dy]of[['opt_top','tc',6],['opt_bot','bc',6]]){if(!T.some(t=>t.id===id))T.push({id,text:'<job.name> · <sheet.index>/<sheet.count>',pos,dx:0,dy,size:22,on:false,name:'אופטיקנה'})}}
@@ -4014,7 +4064,7 @@ function optBuild(st,cfg){const T={};for(const r of st.rows)if(r.iid&&r.qty>0)T[
   const pieces=[];let ti=0;for(const id of ids){const it=itemById(id);const b=box(it);ti++;for(let k=0;k<T[id];k++)pieces.push({id,w:Math.round(b.netW*100)/100,h:Math.round(b.netH*100)/100,t:ti,ta:b.netW*b.netH*T[id]})}
   const tooBig=ids.filter(id=>{const b=box(itemById(id));return!((b.netW<=aw&&b.netH<=al)||(b.netH<=aw&&b.netW<=al))});
   if(tooBig.length)return{ok:false,msg:'לא נכנס בגליל: '+tooBig.map(id=>itemById(id).name).join(', ')};
-  const P=OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
+  const P=(S.nest.group&&OPT.groupPack(pieces,aw,al,typeGap()))||OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
   const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);optMarks();
   const others={};for(const t of textMarks())others[t.id]=t.id==='opt_top'||t.id==='opt_bot';
   const sheets=P.bins.map(bin=>{const usedW=Math.max(...bin.used.map(u=>u.x+u.w));const ox=ms+(aw-usedW)/2;const len=Math.ceil(bin.len+mt+mb);
