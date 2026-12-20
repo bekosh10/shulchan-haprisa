@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="311">
+<meta name="app-version" content="312">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3772,7 +3772,7 @@ function tgBuild(st,cfg){
 /* ==================== לקוחות קבועים · אופטיקנה: order PDF + client xlsx + PDFs -> sheets on a 122 roll ==================== */
 /* two Opticana products, each with its own settings: magnets on metallic paper (roll 122) and lit transparencies (roll 120) */
 const OPT_KINDS={mag:{key:'opt',title:'מגנטים',sheetRx:/מגנט/,sizes:[[165,85],[83,84],[40,30],[105,40],[161,65],[83,66.4],[165,83.5],[90.3,83.5],[83,80],[89,68],[161,81],[41.4,188],[41.5,188.5],[41.5,190],[37,197]],suffix:'_Opticana',def:{W:122,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}},
-  shk:{key:'optShk',title:'שקפים',skipRx:/כובש/,skipWhy:'לא נכנס – כובש מדף (לא שקף)',sheetRx:/שק[ףפ]/,sizes:[[6,19.5],[10.2,17.2],[7.2,20],[10.5,19.5],[17,17],[4,70],[4,98],[17,19]],suffix:'_Opticana_Shkafim',def:{W:120,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}}};
+  shk:{key:'optShk',title:'שקפים',ownSheet:[[6,19.5],[7.2,20]],skipRx:/כובש/,skipWhy:'לא נכנס – כובש מדף (לא שקף)',sheetRx:/שק[ףפ]/,sizes:[[6,19.5],[10.2,17.2],[7.2,20],[10.5,19.5],[17,17],[4,70],[4,98],[17,19]],suffix:'_Opticana_Shkafim',def:{W:120,Lmax:295,mt:2,mb:2,ms:0.5,bleed:3,media:''}}};
 function optSettings(kind){const K=OPT_KINDS[kind]||OPT_KINDS.mag;S.cfg[K.key]=Object.assign({},K.def,S.cfg[K.key]||{});return S.cfg[K.key]}
 const OPT=(()=>{
   const num=v=>{if(typeof v==='number')return isFinite(v)?v:null;const s=String(v==null?'':v).trim().replace(',','.');return/^-?\d+(\.\d+)?$/.test(s)?parseFloat(s):null};
@@ -4072,7 +4072,12 @@ function optBuild(st,cfg){const T={};for(const r of st.rows)if(r.iid&&r.qty>0)T[
   const pieces=[];let ti=0;for(const id of ids){const it=itemById(id);const b=box(it);ti++;for(let k=0;k<T[id];k++)pieces.push({id,w:Math.round(b.netW*100)/100,h:Math.round(b.netH*100)/100,t:ti,ta:b.netW*b.netH*T[id]})}
   const tooBig=ids.filter(id=>{const b=box(itemById(id));return!((b.netW<=aw&&b.netH<=al)||(b.netH<=aw&&b.netW<=al))});
   if(tooBig.length)return{ok:false,msg:'לא נכנס בגליל: '+tooBig.map(id=>itemById(id).name).join(', ')};
-  const P=(S.nest.group&&st.kind==='shk'&&OPT.groupPack(pieces,aw,al,typeGap()))||OPT.bestPack(pieces,aw,al);if(!P)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
+  const pack=ps=>(S.nest.group&&st.kind==='shk'&&OPT.groupPack(ps,aw,al,typeGap()))||OPT.bestPack(ps,aw,al);
+  /* sizes that always go on a sheet of their own (transparencies: the small 19.5×6 and 20×7.2), after the other sheets */
+  const own=(OPT_KINDS[st.kind]||{}).ownSheet||[];const isOwn=p=>own.some(([a,b])=>{const x=p.w/10,y=p.h/10;return(Math.abs(x-a)<0.35&&Math.abs(y-b)<0.35)||(Math.abs(x-b)<0.35&&Math.abs(y-a)<0.35)});
+  const grpA=pieces.filter(p=>!isOwn(p)),grpB=pieces.filter(isOwn);let P={bins:[]};
+  for(const g of[grpA,grpB]){if(!g.length)continue;const r=pack(g);if(!r){P=null;break}P.bins.push(...r.bins)}
+  if(!P||!P.bins.length)return{ok:false,msg:'לא הצלחתי לסדר את העמודים בגליל.'};
   const m=mediaById(cfg.media&&S.media.some(x=>x.id===cfg.media)?cfg.media:S.active);optMarks();
   const others={};for(const t of textMarks())others[t.id]=t.id==='opt_top'||t.id==='opt_bot';
   const sheets=P.bins.map(bin=>{const usedW=Math.max(...bin.used.map(u=>u.x+u.w));const ox=ms+(aw-usedW)/2;const len=Math.ceil(bin.len+mt+mb);
