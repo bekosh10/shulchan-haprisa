@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="313">
+<meta name="app-version" content="314">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -848,7 +848,12 @@ function hiddenLayerInfo(L,doc){const ctx=doc.context;const N=n=>L.PDFName.of(n)
   const ocp=lk(doc.catalog.get(N('OCProperties')));if(!ocp)return null;const D=lk(ocp.get(N('D')));if(!D)return null;
   const refsOf=a=>{a=lk(a);const r=new Set();if(a instanceof L.PDFArray)for(let i=0;i<a.size();i++){const x=a.get(i);if(x instanceof L.PDFRef)r.add(x.toString())}return r};
   const off=refsOf(D.get(N('OFF'))),on=refsOf(D.get(N('ON')));const baseOff=pdfName(lk(D.get(N('BaseState'))))==='OFF';
-  const all=lk(ocp.get(N('OCGs')));const names=[];const isOff=k=>baseOff?!on.has(k):off.has(k);
+  /* a layer can be visible on screen but set not to print (Illustrator: "Print" unchecked) – what prints is what counts */
+  const noPrint=new Set();const AS=lk(D.get(N('AS')));
+  if(AS instanceof L.PDFArray)for(let i=0;i<AS.size();i++){const a=lk(AS.get(i));if(!a||pdfName(lk(a.get(N('Event'))))!=='Print')continue;const gs=lk(a.get(N('OCGs')));
+    if(gs instanceof L.PDFArray)for(let j=0;j<gs.size();j++){const r=gs.get(j);const o=lk(r);const u=o&&lk(o.get(N('Usage')));const pr=u&&lk(u.get(N('Print')));
+      if(r instanceof L.PDFRef&&pr&&pdfName(lk(pr.get(N('PrintState'))))==='OFF')noPrint.add(r.toString())}}
+  const all=lk(ocp.get(N('OCGs')));const names=[];const isOff=k=>noPrint.has(k)||(baseOff?!on.has(k):off.has(k));
   if(all instanceof L.PDFArray)for(let i=0;i<all.size();i++){const r=all.get(i);if(r instanceof L.PDFRef&&isOff(r.toString())){const o=lk(r);const nm=o&&lk(o.get(N('Name')));names.push(nm?(nm.decodeText?nm.decodeText():String(nm)):'?')}}
   return{isOff,names}}
 function stripHiddenLayers(L,doc,page){const info=hiddenLayerInfo(L,doc);if(!info||!info.names.length)return 0;
@@ -894,6 +899,34 @@ function stripHiddenLayers(L,doc,page){const info=hiddenLayerInfo(L,doc);if(!inf
   const res=resOf(page.node);const ns=filter(latin1(bytesOf(page.node.Contents())),res,0);
   if(removed)page.node.set(N('Contents'),ctx.register(ctx.flateStream(toBytes(ns))));
   return removed}
+
+/* ==== annotations marked "print" (stamps, signatures, filled form fields) print in Acrobat but are not part of the page content;
+   they are drawn into the page before it is placed, so they print here too. Comments without the print flag stay out, as in Acrobat. ==== */
+function flattenPrintAnnots(L,doc,page){const ctx=doc.context;const N=n=>L.PDFName.of(n);const lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;
+  const an=lk(page.node.get(N('Annots')));if(!(an instanceof L.PDFArray)||!an.size())return 0;
+  let info=null;try{info=hiddenLayerInfo(L,doc)}catch(e){}
+  const resOf=node=>{let n=node,g=0;while(n&&g++<30){const r=n.get(N('Resources'));if(r)return lk(r);const p=n.get(N('Parent'));n=p?lk(p):null}return null};
+  const nums=a=>{a=lk(a);const r=[];if(a instanceof L.PDFArray)for(let i=0;i<a.size();i++){const v=lk(a.get(i));r.push(v&&v.asNumber?v.asNumber():+v||0)}return r};
+  let ops='';let k=0;let xres=null;
+  for(let i=0;i<an.size();i++){const a=lk(an.get(i));if(!a||!a.get)continue;const st=pdfName(lk(a.get(N('Subtype'))));if(st==='Link'||st==='Popup')continue;
+    const F=(lk(a.get(N('F')))||{}).asNumber?lk(a.get(N('F'))).asNumber():0;if(!(F&4)||(F&2))continue;
+    const oc=a.get(N('OC'));if(oc&&info){const o=lk(oc);if(o&&pdfName(lk(o.get(N('Type'))))==='OCG'&&oc instanceof L.PDFRef&&info.isOff(oc.toString()))continue}
+    const ap=lk(a.get(N('AP')));if(!ap||!ap.get)continue;let nref=ap.get(N('N'));let nap=lk(nref);
+    if(nap&&!(nap instanceof L.PDFRawStream)&&!(nap.dict)){const as=a.get(N('AS'));nref=as&&nap.get?nap.get(as):null;nap=lk(nref)}
+    if(!nap||!nap.dict||!(nref instanceof L.PDFRef))continue;
+    const rect=nums(a.get(N('Rect')));if(rect.length<4)continue;const bb=nums(nap.dict.get(N('BBox')));if(bb.length<4)continue;const m=nums(nap.dict.get(N('Matrix')));const M=m.length===6?m:[1,0,0,1,0,0];
+    const pts=[[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]]].map(([x,y])=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]]);
+    const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));if(x1-x0<1e-6||y1-y0<1e-6)continue;
+    const rx0=Math.min(rect[0],rect[2]),ry0=Math.min(rect[1],rect[3]),sx=(Math.abs(rect[2]-rect[0]))/(x1-x0),sy=(Math.abs(rect[3]-rect[1]))/(y1-y0);
+    if(!xres){const res=resOf(page.node)||ctx.obj({});if(!page.node.get(N('Resources')))page.node.set(N('Resources'),res);let xd=lk(res.get(N('XObject')));if(!xd){xd=ctx.obj({});res.set(N('XObject'),xd)}xres=xd}
+    if(!nap.dict.get(N('Subtype')))nap.dict.set(N('Subtype'),N('Form'));if(!nap.dict.get(N('Type')))nap.dict.set(N('Type'),N('XObject'));
+    const nm='PrAnnot'+(k++);xres.set(N(nm),nref);
+    ops+=`q ${sx} 0 0 ${sy} ${rx0-x0*sx} ${ry0-y0*sy} cm /${nm} Do Q\n`}
+  if(!k)return 0;
+  const toBytes=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+  const cur=page.node.Contents();const add=ctx.register(ctx.flateStream(toBytes('\nQ\n'+ops)));const pre=ctx.register(ctx.flateStream(toBytes('q\n')));
+  const arr=ctx.obj([]);arr.push(pre);const c=lk(cur);if(c instanceof L.PDFArray){for(let i=0;i<c.size();i++)arr.push(c.get(i))}else if(cur)arr.push(cur);arr.push(add);page.node.set(N('Contents'),arr);
+  return k}
 
 /* ==== spot colours the user mapped to "convert to CMYK": rewritten as process colour through the spot's own tint transform (its alternate space) ==== */
 function pdfFnEval(L,ctx,fo,ins){const lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;fo=lk(fo);if(!fo)return null;const N=n=>L.PDFName.of(n);
@@ -1721,12 +1754,23 @@ function contoursFrom(raw){const out=[];const groups=new Map();
 async function analyzePdf(bytes){if(!window.PDFLib||typeof extractSpotPaths!=='function')return null;
   try{const doc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
     let hid=null;try{hid=hiddenLayerInfo(PDFLib,doc)}catch(e){}
+    /* fonts the client did not embed: they print in whatever font the RIP has – the same as printing the client's file directly, but worth knowing */
+    const noEmb=new Set();try{const L=PDFLib,ctx=doc.context,N=n=>L.PDFName.of(n),lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;const seen=new Set();
+      const fontOk=f=>{f=lk(f);if(!f||!f.get)return true;const st=pdfName(lk(f.get(N('Subtype'))));if(st==='Type3')return true;let fd=lk(f.get(N('FontDescriptor')));
+        if(st==='Type0'){const df=lk(f.get(N('DescendantFonts')));const d0=df instanceof L.PDFArray?lk(df.get(0)):null;fd=d0&&lk(d0.get(N('FontDescriptor')))}
+        return!!(fd&&fd.get&&(fd.get(N('FontFile'))||fd.get(N('FontFile2'))||fd.get(N('FontFile3'))))};
+      const txt=o=>{o=lk(o);try{if(o instanceof L.PDFArray){let s='';for(let i=0;i<o.size();i++)s+=txt(o.get(i))+'\n';return s}if(o instanceof L.PDFRawStream)return latin1(L.decodePDFRawStream(o).decode());if(o&&o.getContents)return latin1(o.getContents())}catch(e){}return''};
+      /* only fonts that are really used (a font listed in the resources but never set with Tf does not print) */
+      const walk=(res,dep,code)=>{res=lk(res);if(!res||!res.get||dep>6)return;const fd=lk(res.get(N('Font')));
+        if(fd&&fd.entries)for(const[k0,v]of fd.entries()){const kn=pdfName(k0).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(!new RegExp('/'+kn+'\\s+[-+\\d.]+\\s+Tf').test(code))continue;if(!fontOk(v)){const f=lk(v);noEmb.add(pdfName(lk(f.get(N('BaseFont'))))||'?')}}
+        const xd=lk(res.get(N('XObject')));if(xd&&xd.entries)for(const[,v]of xd.entries()){const key=v instanceof L.PDFRef?v.toString():null;if(key&&seen.has(key))continue;if(key)seen.add(key);const x=lk(v);if(x&&x.dict&&pdfName(x.dict.get(N('Subtype')))==='Form')walk(x.dict.get(N('Resources')),dep+1,txt(x))}};
+      for(const pg of doc.getPages())walk(pg.node.Resources(),0,txt(pg.node.Contents()))}catch(e){}
     const r=doc.getPages().map(pg=>{const cb=pg.getCropBox(),tb=pg.getTrimBox();let raw={paths:[],spots:[]};
-      try{if(!pg.getRotation().angle)raw=extractSpotPaths(PDFLib,doc,pg)}catch(e){}return{cb,tb,raw}});r.hiddenLayers=hid&&hid.names.length?hid.names:null;return r}catch(e){return null}}
+      try{if(!pg.getRotation().angle)raw=extractSpotPaths(PDFLib,doc,pg)}catch(e){}return{cb,tb,raw}});r.hiddenLayers=hid&&hid.names.length?hid.names:null;r.noEmbed=noEmb.size?[...noEmb]:null;return r}catch(e){return null}}
 async function addPdf(f,worker){
   if(!window.pdfjsLib)throw new Error('pdf.js');
   const bytes=new Uint8Array(await f.arrayBuffer());const fid=nid('f');S.files[fid]={name:f.name,bytes};
-  const info=await analyzePdf(bytes);if(info&&info.hiddenLayers)setTimeout(()=>toast(`בקובץ "${f.name}" יש שכבה מוסתרת (${info.hiddenLayers.slice(0,4).join(', ')}) – היא לא תודפס, כמו באקרובט.`),300);
+  const info=await analyzePdf(bytes);if(info&&info.noEmbed)setTimeout(()=>toast(`בקובץ "${f.name}" יש פונט שלא מוטמע (${info.noEmbed.slice(0,3).join(', ')}). הקלדרה תדפיס אותו בפונט חלופי – גם בהדפסה ישירה של הקובץ. כדאי לבקש מהלקוח קובץ עם פונטים מוטמעים או מומרים לקווים.`),info.hiddenLayers?4500:300);if(info&&info.hiddenLayers)setTimeout(()=>toast(`בקובץ "${f.name}" יש שכבה מוסתרת או שכבה שמסומנת \"לא להדפסה\" (${info.hiddenLayers.slice(0,4).join(', ')}) – היא לא תודפס, בדיוק כמו בהדפסה מאקרובט.`),300);
   const doc=await pdfjsLib.getDocument(worker?{data:bytes.slice(),worker}:{data:bytes.slice()}).promise;const n=Math.min(doc.numPages,300);const made=[];S.files[fid].pages=n;
   for(let i=1;i<=n;i++){
     const page=await doc.getPage(i);const vp=page.getViewport({scale:1});
@@ -3522,19 +3566,26 @@ async function exportPdf(kind,base,skipChecks,opts){opts=opts||{};const SHS=opts
       else{p0=P(0,b.PH);p1=P(b.PW,b.PH);p2=P(0,0)}
       return[p1[0]-p0[0],p1[1]-p0[1],p2[0]-p0[0],p2[1]-p0[1],p0[0],p0[1]]};
     const boxClip=(b,P)=>{const pts=[[0,0],[b.PW,0],[b.PW,b.PH],[0,b.PH]].map(([u,v])=>P(u,v));return[...pts.map((q,i)=>i?L.lineTo(q[0],q[1]):L.moveTo(q[0],q[1])),L.closePath(),L.clip(),L.endPath()]};
+    /* the page's transparency group (the colour space its blends were designed in) goes along with the placed page */
+    const embedKeepGroup=async(pg,bb,mt)=>{const ep=await out.embedPage(pg,bb,mt);
+      try{const g=pg.node.get(PDFName.of('Group'));const gd=g&&(g.get?g:pg.doc.context.lookup(g));
+        if(gd&&gd.get&&pdfName(gd.get(PDFName.of('S')))==='Transparency'&&ep.embedder&&typeof ep.embedder.embedIntoContext==='function'){const cs=gd.get(PDFName.of('CS'));
+          const nd={Type:'Group',S:'Transparency'};if(cs instanceof L.PDFName)nd.CS=cs;const orig=ep.embedder.embedIntoContext.bind(ep.embedder);
+          ep.embedder.embedIntoContext=async(ctx,ref)=>{const r=await orig(ctx,ref);try{const x=ctx.lookup(ref);if(x&&x.dict&&!x.dict.get(PDFName.of('Group')))x.dict.set(PDFName.of('Group'),ctx.obj(nd))}catch(e){}return r}}}catch(e){}
+      return ep};
     const embedFor=async it=>{if(emb[it.id])return emb[it.id];const[t,,,l]=it.trim;const b=box(it);let e;
       if(it.kind==='pdf'){if(!S.files[it.fid])throw new Error(`הקובץ של "${it.name}"${it.id.endsWith('_b')?' (צד B)':''} לא נמצא. העלי אותו שוב דרך "החלף".`);const sd=src[it.fid]||(src[it.fid]=await PDFDocument.load(S.files[it.fid].bytes,{ignoreEncryption:true}));
-        const pg=sd.getPage(it.page);{const hk='h:'+it.fid+':'+it.page;if(!stripped.has(hk)){stripped.add(hk);try{stripHiddenLayers(L,sd,pg)}catch(e){}}}if(kind==='print'&&!S.cfg.spotInPrint){const sk=it.fid+':'+it.page;if(!stripped.has(sk)){stripped.add(sk);try{stripSpotStrokes(L,sd,pg,names=>{for(const nm of names){const m=S.spotMap[nm];if(m)return CUT_ROLES.includes(m)||m==='delete'}return!!classify(names)})}catch(e){}}}
+        const pg=sd.getPage(it.page);{const hk='h:'+it.fid+':'+it.page;if(!stripped.has(hk)){stripped.add(hk);try{stripHiddenLayers(L,sd,pg)}catch(e){}if(kind==='print')try{flattenPrintAnnots(L,sd,pg)}catch(e){}}}if(kind==='print'&&!S.cfg.spotInPrint){const sk=it.fid+':'+it.page;if(!stripped.has(sk)){stripped.add(sk);try{stripSpotStrokes(L,sd,pg,names=>{for(const nm of names){const m=S.spotMap[nm];if(m)return CUT_ROLES.includes(m)||m==='delete'}return!!classify(names)})}catch(e){}}}
           if(kind==='print'){const ck='c:'+it.fid+':'+it.page;if(!stripped.has(ck)){stripped.add(ck);try{const del=new Set(Object.keys(S.spotMap).filter(n=>S.spotMap[n]==='delete'));const cr=convertSpots(L,sd,pg,nm=>nameRole(nm)==='cmyk',del.size?del:null);if(cr.skipped.length)(window.__cmykSkip=window.__cmykSkip||new Set()).add(...cr.skipped)}catch(e){}}}const cb=pg.getCropBox();const rot=(((pg.getRotation().angle||0)%360)+360)%360;
         if(!rot){const left=cb.x+(l-b.bl/it.sx)*K,top=cb.y+cb.height-(t-b.bt/it.sy)*K;
-          e={form:true,obj:await out.embedPage(pg,{left,bottom:top-b.PH/it.sy*K,right:left+b.PW/it.sx*K,top})}}
+          e={form:true,obj:await embedKeepGroup(pg,{left,bottom:top-b.PH/it.sy*K,right:left+b.PW/it.sx*K,top})}}
         else{/* page with /Rotate: the screen shows it turned, so the export must turn it the same way (pdf-lib embeds the raw, unturned page) */
           const x0=cb.x,y0=cb.y,W=cb.width,H=cb.height,DH=rot%180?W:H;
           const dl=(l-b.bl/it.sx)*K,dt=DH-(t-b.bt/it.sy)*K,dr=dl+b.PW/it.sx*K,db=dt-b.PH/it.sy*K;
           const M=rot===90?[0,-1,1,0,-y0,W+x0]:rot===180?[-1,0,0,-1,W+x0,H+y0]:[0,1,-1,0,H+y0,-x0];
           const inv=(u,v)=>rot===90?[W+x0-v,u+y0]:rot===180?[W+x0-u,H+y0-v]:[v+x0,H+y0-u];
           const cs=[inv(dl,db),inv(dr,db),inv(dl,dt),inv(dr,dt)],xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]);
-          e={form:true,obj:await out.embedPage(pg,{left:Math.min(...xs),bottom:Math.min(...ys),right:Math.max(...xs),top:Math.max(...ys)},[M[0],M[1],M[2],M[3],M[4]-dl,M[5]-db])}}}
+          e={form:true,obj:await embedKeepGroup(pg,{left:Math.min(...xs),bottom:Math.min(...ys),right:Math.max(...xs),top:Math.max(...ys)},[M[0],M[1],M[2],M[3],M[4]-dl,M[5]-db])}}}
       else if(it.kind==='img'&&/^data:image\/(png|jpeg);base64,/.test(it.src)){const isPng=/^data:image\/png/.test(it.src);const bytes=b64(it.src);e={form:false,full:true,obj:isPng?await out.embedPng(bytes):await out.embedJpg(bytes)}}
       else{const{bytes,mime}=await rasterFor(it);e={form:false,obj:mime==='image/png'?await out.embedPng(bytes):await out.embedJpg(bytes)}}
       return emb[it.id]=e};
