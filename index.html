@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="312">
+<meta name="app-version" content="313">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -842,6 +842,59 @@ function stripSpotStrokes(L,doc,page,isCut){
   if(removed)page.node.set(N('Contents'),ctx.register(ctx.flateStream(toBytes(ns))));
   return removed}
 
+/* ==== hidden layers: content on a layer (optional content) that is switched off in the client's file is taken out,
+   so it does not print. pdf-lib copies the page content without the document's layer list, and then every layer shows. ==== */
+function hiddenLayerInfo(L,doc){const ctx=doc.context;const N=n=>L.PDFName.of(n);const lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;
+  const ocp=lk(doc.catalog.get(N('OCProperties')));if(!ocp)return null;const D=lk(ocp.get(N('D')));if(!D)return null;
+  const refsOf=a=>{a=lk(a);const r=new Set();if(a instanceof L.PDFArray)for(let i=0;i<a.size();i++){const x=a.get(i);if(x instanceof L.PDFRef)r.add(x.toString())}return r};
+  const off=refsOf(D.get(N('OFF'))),on=refsOf(D.get(N('ON')));const baseOff=pdfName(lk(D.get(N('BaseState'))))==='OFF';
+  const all=lk(ocp.get(N('OCGs')));const names=[];const isOff=k=>baseOff?!on.has(k):off.has(k);
+  if(all instanceof L.PDFArray)for(let i=0;i<all.size();i++){const r=all.get(i);if(r instanceof L.PDFRef&&isOff(r.toString())){const o=lk(r);const nm=o&&lk(o.get(N('Name')));names.push(nm?(nm.decodeText?nm.decodeText():String(nm)):'?')}}
+  return{isOff,names}}
+function stripHiddenLayers(L,doc,page){const info=hiddenLayerInfo(L,doc);if(!info||!info.names.length)return 0;
+  const ctx=doc.context;const N=n=>L.PDFName.of(n);const lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;
+  /* is this /OC entry (a layer or a group of layers) switched off? */
+  const hidden=ref=>{const o=lk(ref);if(!o||!o.get)return false;const ty=pdfName(lk(o.get(N('Type'))));
+    if(ty==='OCG')return ref instanceof L.PDFRef&&info.isOff(ref.toString());
+    if(ty==='OCMD'){let g=o.get(N('OCGs'));const list=[];const gg=lk(g);if(gg instanceof L.PDFArray){for(let i=0;i<gg.size();i++)list.push(gg.get(i))}else if(g)list.push(g);
+      if(!list.length)return false;const offs=list.map(r=>r instanceof L.PDFRef&&info.isOff(r.toString()));const P=pdfName(lk(o.get(N('P'))))||'AnyOn';
+      if(P==='AllOn')return offs.some(x=>x);if(P==='AnyOff')return!offs.some(x=>x);if(P==='AllOff')return!offs.every(x=>x);return offs.every(x=>x)}
+    return false};
+  const bytesOf=o=>{o=lk(o);if(!o)return new Uint8Array(0);
+    if(o instanceof L.PDFArray){const parts=[];let n=0;for(let i=0;i<o.size();i++){const b=bytesOf(o.get(i));parts.push(b);n+=b.length+1}const r=new Uint8Array(n);let off=0;for(const b of parts){r.set(b,off);off+=b.length;r[off++]=10}return r}
+    if(o instanceof L.PDFRawStream)return L.decodePDFRawStream(o).decode();if(typeof o.getContents==='function')return o.getContents();return new Uint8Array(0)};
+  const toBytes=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+  const resOf=node=>{let n=node,g=0;while(n&&g++<30){const r=n.get(N('Resources'));if(r)return lk(r);const p=n.get(N('Parent'));n=p?lk(p):null}return null};
+  let removed=0;const done=new Set();const isWs=c=>c===32||c===10||c===13||c===9||c===12||c===0;const DELIM='()<>[]{}/%';
+  function filter(str,res,depth){const n=str.length;let i=0,opStart=0,out='',hide=0;const mc=[];let lastNames=[];
+    while(i<n){const c=str.charCodeAt(i);if(isWs(c)){i++;continue}const ch=str[i];
+      if(ch==='%'){while(i<n&&str[i]!=='\n'&&str[i]!=='\r')i++;continue}
+      if(ch==='('){let d=1;i++;while(i<n&&d>0){const x=str[i];if(x==='\\'){i+=2;continue}if(x==='(')d++;else if(x===')')d--;i++}continue}
+      if(ch==='<'){if(str[i+1]==='<'){let d=1;i+=2;while(i<n&&d>0){if(str[i]==='<'&&str[i+1]==='<'){d++;i+=2}else if(str[i]==='>'&&str[i+1]==='>'){d--;i+=2}else if(str[i]==='('){let dd=1;i++;while(i<n&&dd>0){const x=str[i];if(x==='\\'){i+=2;continue}if(x==='(')dd++;else if(x===')')dd--;i++}}else i++}continue}
+        const e=str.indexOf('>',i);i=e<0?n:e+1;continue}
+      if(ch==='>'||ch==='['||ch===']'||ch==='{'||ch==='}'){i++;continue}
+      if(ch==='/'){let j=i+1;while(j<n&&!isWs(str.charCodeAt(j))&&DELIM.indexOf(str[j])<0)j++;lastNames.push(pdfName(str.slice(i,j)));i=j;continue}
+      let j=i;while(j<n&&!isWs(str.charCodeAt(j))&&DELIM.indexOf(str[j])<0)j++;if(j===i){i++;continue}
+      const tok=str.slice(i,j);i=j;
+      if(/^[+\-]?(\d+\.?\d*|\.\d+)$/.test(tok)||tok==='true'||tok==='false'||tok==='null')continue;
+      if(tok==='BI'){const re=/\sEI(?=\s|$)/g;re.lastIndex=i;const r=re.exec(str);i=r?r.index+3:n}
+      const seg=str.slice(opStart,i);opStart=i;const nm=lastNames;lastNames=[];
+      if(tok==='BDC'){let h=false;if(nm[0]==='OC'&&nm[1]){const pd=res&&lk(res.get(N('Properties')));const ref=pd&&pd.get(N(nm[1]));h=!!(ref&&hidden(ref))}
+        mc.push(h);if(h){hide++;removed++;continue}if(!hide)out+=seg;continue}
+      if(tok==='BMC'){mc.push(false);if(!hide)out+=seg;continue}
+      if(tok==='EMC'){const h=mc.length?mc.pop():false;if(h){hide--;continue}if(!hide)out+=seg;continue}
+      if(hide)continue;
+      if(tok==='Do'&&nm.length){const xd=res&&lk(res.get(N('XObject')));const ref=xd&&xd.get(N(nm[nm.length-1]));const xo=lk(ref);
+        if(xo&&xo.dict){const oc=xo.dict.get(N('OC'));if(oc&&hidden(oc)){removed++;continue}
+          if(depth<8&&pdfName(xo.dict.get(N('Subtype')))==='Form'&&ref instanceof L.PDFRef&&!done.has(ref.toString())){done.add(ref.toString());
+            try{const r2=lk(xo.dict.get(N('Resources')))||res;const before=removed;const ns=filter(latin1(bytesOf(xo)),r2,depth+1);
+              if(removed>before){const s2=ctx.flateStream(toBytes(ns));for(const[k,v]of xo.dict.entries()){const kn=pdfName(k);if(kn!=='Filter'&&kn!=='Length'&&kn!=='DecodeParms')s2.dict.set(k,v)}ctx.assign(ref,s2)}}catch(e){}}}}
+      out+=seg}
+    if(!hide)out+=str.slice(opStart);return out}
+  const res=resOf(page.node);const ns=filter(latin1(bytesOf(page.node.Contents())),res,0);
+  if(removed)page.node.set(N('Contents'),ctx.register(ctx.flateStream(toBytes(ns))));
+  return removed}
+
 /* ==== spot colours the user mapped to "convert to CMYK": rewritten as process colour through the spot's own tint transform (its alternate space) ==== */
 function pdfFnEval(L,ctx,fo,ins){const lk=o=>o instanceof L.PDFRef?ctx.lookup(o):o;fo=lk(fo);if(!fo)return null;const N=n=>L.PDFName.of(n);
   const dict=fo.dict||fo;const num=o=>{o=lk(o);return o&&o.asNumber?o.asNumber():null};const arr=o=>{o=lk(o);if(!(o instanceof L.PDFArray))return null;const r=[];for(let i=0;i<o.size();i++)r.push(num(o.get(i)));return r};
@@ -1667,12 +1720,13 @@ function contoursFrom(raw){const out=[];const groups=new Map();
   return out}
 async function analyzePdf(bytes){if(!window.PDFLib||typeof extractSpotPaths!=='function')return null;
   try{const doc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
-    return doc.getPages().map(pg=>{const cb=pg.getCropBox(),tb=pg.getTrimBox();let raw={paths:[],spots:[]};
-      try{if(!pg.getRotation().angle)raw=extractSpotPaths(PDFLib,doc,pg)}catch(e){}return{cb,tb,raw}})}catch(e){return null}}
+    let hid=null;try{hid=hiddenLayerInfo(PDFLib,doc)}catch(e){}
+    const r=doc.getPages().map(pg=>{const cb=pg.getCropBox(),tb=pg.getTrimBox();let raw={paths:[],spots:[]};
+      try{if(!pg.getRotation().angle)raw=extractSpotPaths(PDFLib,doc,pg)}catch(e){}return{cb,tb,raw}});r.hiddenLayers=hid&&hid.names.length?hid.names:null;return r}catch(e){return null}}
 async function addPdf(f,worker){
   if(!window.pdfjsLib)throw new Error('pdf.js');
   const bytes=new Uint8Array(await f.arrayBuffer());const fid=nid('f');S.files[fid]={name:f.name,bytes};
-  const info=await analyzePdf(bytes);
+  const info=await analyzePdf(bytes);if(info&&info.hiddenLayers)setTimeout(()=>toast(`בקובץ "${f.name}" יש שכבה מוסתרת (${info.hiddenLayers.slice(0,4).join(', ')}) – היא לא תודפס, כמו באקרובט.`),300);
   const doc=await pdfjsLib.getDocument(worker?{data:bytes.slice(),worker}:{data:bytes.slice()}).promise;const n=Math.min(doc.numPages,300);const made=[];S.files[fid].pages=n;
   for(let i=1;i<=n;i++){
     const page=await doc.getPage(i);const vp=page.getViewport({scale:1});
@@ -3470,7 +3524,7 @@ async function exportPdf(kind,base,skipChecks,opts){opts=opts||{};const SHS=opts
     const boxClip=(b,P)=>{const pts=[[0,0],[b.PW,0],[b.PW,b.PH],[0,b.PH]].map(([u,v])=>P(u,v));return[...pts.map((q,i)=>i?L.lineTo(q[0],q[1]):L.moveTo(q[0],q[1])),L.closePath(),L.clip(),L.endPath()]};
     const embedFor=async it=>{if(emb[it.id])return emb[it.id];const[t,,,l]=it.trim;const b=box(it);let e;
       if(it.kind==='pdf'){if(!S.files[it.fid])throw new Error(`הקובץ של "${it.name}"${it.id.endsWith('_b')?' (צד B)':''} לא נמצא. העלי אותו שוב דרך "החלף".`);const sd=src[it.fid]||(src[it.fid]=await PDFDocument.load(S.files[it.fid].bytes,{ignoreEncryption:true}));
-        const pg=sd.getPage(it.page);if(kind==='print'&&!S.cfg.spotInPrint){const sk=it.fid+':'+it.page;if(!stripped.has(sk)){stripped.add(sk);try{stripSpotStrokes(L,sd,pg,names=>{for(const nm of names){const m=S.spotMap[nm];if(m)return CUT_ROLES.includes(m)||m==='delete'}return!!classify(names)})}catch(e){}}}
+        const pg=sd.getPage(it.page);{const hk='h:'+it.fid+':'+it.page;if(!stripped.has(hk)){stripped.add(hk);try{stripHiddenLayers(L,sd,pg)}catch(e){}}}if(kind==='print'&&!S.cfg.spotInPrint){const sk=it.fid+':'+it.page;if(!stripped.has(sk)){stripped.add(sk);try{stripSpotStrokes(L,sd,pg,names=>{for(const nm of names){const m=S.spotMap[nm];if(m)return CUT_ROLES.includes(m)||m==='delete'}return!!classify(names)})}catch(e){}}}
           if(kind==='print'){const ck='c:'+it.fid+':'+it.page;if(!stripped.has(ck)){stripped.add(ck);try{const del=new Set(Object.keys(S.spotMap).filter(n=>S.spotMap[n]==='delete'));const cr=convertSpots(L,sd,pg,nm=>nameRole(nm)==='cmyk',del.size?del:null);if(cr.skipped.length)(window.__cmykSkip=window.__cmykSkip||new Set()).add(...cr.skipped)}catch(e){}}}const cb=pg.getCropBox();const rot=(((pg.getRotation().angle||0)%360)+360)%360;
         if(!rot){const left=cb.x+(l-b.bl/it.sx)*K,top=cb.y+cb.height-(t-b.bt/it.sy)*K;
           e={form:true,obj:await out.embedPage(pg,{left,bottom:top-b.PH/it.sy*K,right:left+b.PW/it.sx*K,top})}}
