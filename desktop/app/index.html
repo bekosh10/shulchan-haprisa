@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="319">
+<meta name="app-version" content="320">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -1809,7 +1809,11 @@ function cutGroups(it){const closed=closedCuts(it).map(c=>{let x0=Infinity,y0=In
   /* a contour joins a part only when it really lies inside that part's outline (a hole, an inner line) — not just inside its bounding box */
   const pip=(P,x,y)=>{let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins};
   const samples=pts=>{const n=pts.length,k=Math.min(n,9),out=[];for(let i=0;i<k;i++)out.push(pts[Math.floor(i*n/k)]);return out};
-  const inside=(e,g)=>{const i=e.bb,o=g.bb;if(!(i.x0>=o.x0-0.5&&i.y0>=o.y0-0.5&&i.x1<=o.x1+0.5&&i.y1<=o.y1+0.5))return false;const sp=samples(e.c.pts);return sp.filter(([x,y])=>pip(g.outer,x,y)).length>=Math.ceil(sp.length*0.7)};
+  /* a point on the outline itself counts as inside: a contour drawn twice, or an inner line that runs along the outline, is part of that same piece, not a second copy of it */
+  const onEdge=(P,x,y)=>{for(let i=0,j=P.length-1;i<P.length;j=i++){const ax=P[j][0],ay=P[j][1],bx=P[i][0],by=P[i][1],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;const t=L?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)):0;if(Math.hypot(ax+t*dx-x,ay+t*dy-y)<0.6)return true}return false};
+  /* the same outline drawn a second time, shifted by up to 2 mm, is the same piece (it is not a second copy of the graphic) */
+  const twin=(e,g)=>{const i=e.bb,o=g.bb;return Math.abs(i.x0-o.x0)<2&&Math.abs(i.y0-o.y0)<2&&Math.abs(i.x1-o.x1)<2&&Math.abs(i.y1-o.y1)<2};
+  const inside=(e,g)=>{if(twin(e,g))return true;const i=e.bb,o=g.bb;if(!(i.x0>=o.x0-0.5&&i.y0>=o.y0-0.5&&i.x1<=o.x1+0.5&&i.y1<=o.y1+0.5))return false;const sp=samples(e.c.pts);return sp.filter(([x,y])=>pip(g.outer,x,y)||onEdge(g.outer,x,y)).length>=Math.ceil(sp.length*0.7)};
   const groups=[];
   for(const e of closed){const g=groups.find(g=>inside(e,g));if(g)g.paths.push(e.c);else groups.push({bb:e.bb,outer:e.c.pts,paths:[e.c]})}
   for(const c of it.contours||[]){if(!ctype(c))continue;if(ctype(c)==='cut'&&c.closed&&c.pts.length>2)continue;let cx=0,cy=0;for(const[x,y]of c.pts){cx+=x;cy+=y}cx/=c.pts.length;cy/=c.pts.length;
