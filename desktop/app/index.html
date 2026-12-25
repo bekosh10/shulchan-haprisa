@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="315">
+<meta name="app-version" content="316">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3841,6 +3841,15 @@ function tgBuild(st,cfg){if(!st.mode)return tgBuildAll(st,cfg);
   /* one product only: the other rows of the order stay out of this job */
   const keep=st.mode==='jumper'?['G']:['S','L'];const v=Object.assign({},st,{res:{G:keep.includes('G')?st.res.G:[],S:keep.includes('S')?st.res.S:[],L:keep.includes('L')?st.res.L:[]}});
   const r=tgBuildAll(v,cfg);
+  /* every sheet is cut down to its graphics plus the margins (no white left around them) */
+  if(r.ok){const mt=(+cfg.mt||0)*10,mb=(+cfg.mb||0)*10,ms=(+cfg.ms||0)*10;
+    for(const sh of S.sheets){if(!sh.placements.length)continue;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      for(const q of sh.placements){const it=itemById(q.iid);if(!it)continue;const b=polysBB(netPolys(it,{x:q.x,y:q.y,rot:q.rot,fx:q.fx,fy:q.fy}));x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1)}
+      if(x1<=x0||y1<=y0)continue;const m=mediaById(sh.mediaId)||{w:0,h:0};const cw=sh.ov?sh.ov.w:m.w,chh=sh.ov?sh.ov.h:m.h;
+      const nw=Math.min(cw,Math.ceil(x1-x0+2*ms)),nh=Math.min(chh,Math.ceil(y1-y0+mt+mb));if(nw>=cw-0.5&&nh>=chh-0.5)continue;
+      const dx=(nw<cw-0.5?ms+((nw-2*ms)-(x1-x0))/2-x0:0),dy=(nh<chh-0.5?mt+((nh-mt-mb)-(y1-y0))/2-y0:0);
+      for(const q of sh.placements){q.x=Math.round((q.x+dx)*1000)/1000;q.y=Math.round((q.y+dy)*1000)/1000}sh.ov={w:nw,h:nh}}
+    renderAll();if(typeof scheduleSave==='function')scheduleSave()}
   if(r.ok&&st.orderNo){const base=String(st.orderNo).trim().replace(/^SO/i,'');const want=base+'_tor_poly04-'+(st.mode==='jumper'?'jumper':'pas');
     /* the build replaces the whole layout, so the job gets the order's name every time */
     jobName=want;const jn=$('#jobName');if(jn)jn.value=jobName;if(typeof scheduleSave==='function')scheduleSave()}
