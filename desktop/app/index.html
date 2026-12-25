@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="318">
+<meta name="app-version" content="319">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -1179,7 +1179,8 @@ const CUT_ROLES=['cut','kiss','crease','vcut'];
 function ctype(c){if(c.spot&&S.spotMap[c.spot]){const v=S.spotMap[c.spot];return CUT_ROLES.includes(v)?v:null}return CUT_ROLES.includes(c.type)?c.type:null}
 function hasCut(it){return!!(it.contours&&it.contours.some(c=>ctype(c)==='cut'))}
 function shapeMode(it){return it.cutMode==='shape'&&hasCut(it)}
-function isShape(it){return shapeMode(it)&&!it.frame}
+/* whole: a page with several cut shapes kept exactly as in the file – one rectangle with its background, all its cut lines */
+function isShape(it){return shapeMode(it)&&!it.frame&&!it.whole}
 function trig(deg){const d=((Math.round(deg*1e6)/1e6)%360+360)%360;if(d===0)return[1,0];if(d===90)return[0,1];if(d===180)return[-1,0];if(d===270)return[0,-1];const r=d*Math.PI/180;return[Math.cos(r),Math.sin(r)]}
 const normA=a=>{let d=a%360;if(d<0)d+=360;return Math.round(d*100)/100};
 function footDims(PW,PH,rot){const[c,s]=trig(rot);return{fw:Math.abs(PW*c)+Math.abs(PH*s),fh:Math.abs(PW*s)+Math.abs(PH*c)}}
@@ -1851,7 +1852,7 @@ async function askCut(fileName,items,batch){
       <label class="chk"><input type="radio" name="use" value="shape" checked> לפי צורת החיתוך (מומלץ)</label>
       <label class="chk"><input type="radio" name="use" value="rect"> להתעלם מהקו ולסדר כמלבן</label></fieldset>
     ${maxShapes>1?`<fieldset><legend>כמה צורות בעמוד אחד</legend>
-      <label class="chk"><input type="radio" name="split" value="block" checked> לשמור כל עמוד כבלוק אחד</label>
+      <label class="chk"><input type="radio" name="split" value="block" checked> לשמור כל עמוד שלם, כמו בקובץ (עם הרקע וכל קווי החיתוך)</label>
       <label class="chk"><input type="radio" name="split" value="split"> לפרק כל צורה לפריט נפרד</label></fieldset>`:''}
     <label class="chk"><input type="checkbox" name="frame"> להוסיף מסגרת חיתוך מלבנית מסביב (הבלוק יסודר כמלבן)</label>
     <label class="field">בליד מסביב לקו החיתוך (ס״מ)<input data-cm type="number" name="bleed" min="0" step="0.5" value="${+S.nest.shapeBleed||0}" style="width:120px"></label>
@@ -1859,7 +1860,7 @@ async function askCut(fileName,items,batch){
     <p class="hint">את כל זה אפשר לשנות אחר כך במאפיינים של כל עמוד.</p>`,[{v:'ok',label:'המשך',primary:true}]);
   const v=r.vals;if(batch&&v.all&&!batch.all)batch.all=Object.assign({},v);
   const parts=[];
-  for(const it of list){if(v.use==='shape'){setMode(it,'shape');it.bleed=Math.max(0,parseFloat(v.bleed)||0);it.frame=!!v.frame;if((v.split==='split'||(v.split==null&&batch&&batch.all&&batch.all.split==='split'))&&cutGroups(it).length>1){const ps=splitItem(it);if(ps)parts.push(...ps);else parts.push(it)}else parts.push(it)}else{it.cutMode='rect';it.frame=true}}
+  for(const it of list){if(v.use==='shape'){setMode(it,'shape');it.bleed=Math.max(0,parseFloat(v.bleed)||0);it.frame=!!v.frame;if((v.split==='split'||(v.split==null&&batch&&batch.all&&batch.all.split==='split'))&&cutGroups(it).length>1){const ps=splitItem(it);if(ps)parts.push(...ps);else parts.push(it)}else{/* "keep each page as one block": the page stays as in the file */if(cutGroups(it).length>1){it.whole=true;it.frame=false}parts.push(it)}}else{it.cutMode='rect';it.frame=true}}
   /* jumpers (card + stem + hanger bar) are recognised by their cut shape and marked automatically */
   for(const it of parts){if(!isShape(it))continue;let g=null;try{g=jmpGeo(it)}catch(e){}if(g){it.jmp=true;if(it.space==null||it.space==='')it.space=7;if(batch)batch.jmp=(batch.jmp||0)+1}}
 }
@@ -2571,7 +2572,7 @@ function propsHTML(T){let html='';
     <section class="psec"><div class="cutrow" style="align-items:center"><h4 class="sizeh" style="align-self:center">חלוקה</h4><div class="grid3" style="flex:1;min-width:0">${orient(it.orient||'auto')}${grp(it.group)}<select data-p="cols" id="p-cols" title="כמה עמודות. השורות לפי הכמות">${[0,1,2,3,4,5,6,7,8,9,10,12,15,20].map(n=>`<option value="${n}" ${(+it.cols||0)===n?'selected':''}>${n?`${n} עמודות`:'עמודות'}</option>`).join('')}</select></div></div></section>
     ${hasCut(it)?`<section class="psec">
       <div class="cutrow" style="align-items:center"><h4 class="sizeh" style="align-self:center">חיתוך</h4><span class="small muted" style="flex:1">${(it.contours||[]).some(c=>ctype(c)==='crease')?'קו חיתוך וקיפול':'קו חיתוך'} · ${cutGroups(it).length} צורות${openCuts(it).length?` · <b style="color:var(--cut,#d33)">⚠ הקו לא סגור (פתח ${fmt(Math.round(Math.max(...openCuts(it).map(o=>o.gap))*10)/10)} מ״מ)</b>`:''}</span>${it.cutMode==='shape'?`<label class="fillchk vchk" title="${hasCut(it)?'מסגרת חיתוך מלבנית מסביב לבלוק':'מסגרת חיתוך מלבנית (בקובץ החיתוך)'}"><input type="checkbox" data-p="frame" ${it.frame?'checked':''}><span>מסגרת</span></label>`:''}${isShape(it)?`<label class="fillchk vchk" title="סידור קבוע לגאמפרים: אחד עומד ואחד הפוך ב-180°, משתלבים אחד בתוך השני. המרחק בין החלקים לפי &quot;מרווחים&quot;"><input type="checkbox" data-p="jmp" ${it.jmp?'checked':''}><span>גאמפר</span></label>`:''}</div>
-        <select data-p="mode" id="p-mode" title="סידור"><option value="shape" ${it.cutMode==='shape'?'selected':''}>סידור: לפי צורת החיתוך</option><option value="rect" ${it.cutMode!=='shape'?'selected':''}>סידור: כמלבן (להתעלם מהקו)</option></select>
+        <select data-p="mode" id="p-mode" title="סידור"><option value="shape" ${it.cutMode==='shape'&&!it.whole?'selected':''}>סידור: לפי צורת החיתוך</option>${cutGroups(it).length>1?`<option value="whole" ${it.cutMode==='shape'&&it.whole?'selected':''}>סידור: שלם – כמו בקובץ (רקע + כל קווי החיתוך)</option>`:''}<option value="rect" ${it.cutMode!=='shape'?'selected':''}>סידור: כמלבן (להתעלם מהקו)</option></select>
         ${it.cutMode==='shape'&&cutGroups(it).length>1?'<button class="btn sm" data-pa="split">פרק לחלקים נפרדים</button>':''}</section>`:(()=>{const cs=(it.contours||[]).map(ctype).filter(Boolean);if(!cs.length)return'';const nk=cs.filter(t=>t==='kiss').length,nc=cs.filter(t=>t==='crease').length,nv=cs.filter(t=>t==='vcut').length;
       return`<section class="psec"><div class="cutrow" style="align-items:center"><h4 class="sizeh" style="align-self:center">חיתוך</h4><span class="small muted" style="flex:1">${[nk?`${nk} קווי חיתוך נשיקה`:'',nc?`${nc} קווי קיפול`:'',nv?`${nv} קווי V-CUT`:''].filter(Boolean).join(' · ')} · נכנסים לקובץ החיתוך</span><label class="fillchk vchk" title="מסגרת חיתוך מלבנית מסביב לעמוד"><input type="checkbox" data-p="frame" ${it.frame!==false?'checked':''}><span>מסגרת</span></label></div></section>`})()}
     `;
@@ -3157,7 +3158,7 @@ propsEl.addEventListener('change',e=>{const f=e.target.dataset.p;if(!f)return;co
       case'bs0':case'bs1':case'bs2':case'bs3':{const k=+f.slice(2);const a=bleedSides(it).slice();a[k]=Math.max(0,n||0);it.bleedSides=a;it.bleed=Math.max(...a);break}
       case'space':it.space=v===''?null:Math.max(0,n||0);it.spaceLock=true;break;
       case'ss0':case'ss1':case'ss2':case'ss3':{const k=+f.slice(2);const a=spaceSides(it).slice();a[k]=Math.max(0,n||0);it.spaceSides=a;it.spaceLock=false;break}
-      case'mode':if(hasCut(it))setMode(it,v);break;
+      case'mode':if(hasCut(it)){if(v==='whole'){setMode(it,'shape');it.whole=true;it.frame=false}else{delete it.whole;setMode(it,v)}}break;
       case'frame':it.frame=v;break;
       case'jmp':it.jmp=v;if(v&&(it.space==null||it.space===''))it.space=7;break;
       case'trim0':case'trim1':case'trim2':case'trim3':{const k=+f.slice(4);const old=it.trim[k];it.trim[k]=Math.max(0,n||0);const b=box(it);if(it.ow-it.trim[1]-it.trim[3]<=1||it.oh-it.trim[0]-it.trim[2]<=1){it.trim[k]=old;toast('הטרים גדול מהעמוד')}break}
