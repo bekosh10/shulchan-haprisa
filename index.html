@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="316">
+<meta name="app-version" content="317">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -3848,7 +3848,14 @@ function tgBuild(st,cfg){if(!st.mode)return tgBuildAll(st,cfg);
       if(x1<=x0||y1<=y0)continue;const m=mediaById(sh.mediaId)||{w:0,h:0};const cw=sh.ov?sh.ov.w:m.w,chh=sh.ov?sh.ov.h:m.h;
       const nw=Math.min(cw,Math.ceil(x1-x0+2*ms)),nh=Math.min(chh,Math.ceil(y1-y0+mt+mb));if(nw>=cw-0.5&&nh>=chh-0.5)continue;
       const dx=(nw<cw-0.5?ms+((nw-2*ms)-(x1-x0))/2-x0:0),dy=(nh<chh-0.5?mt+((nh-mt-mb)-(y1-y0))/2-y0:0);
-      for(const q of sh.placements){q.x=Math.round((q.x+dx)*1000)/1000;q.y=Math.round((q.y+dy)*1000)/1000}sh.ov={w:nw,h:nh}}
+      for(const q of sh.placements){q.x=Math.round((q.x+dx)*1000)/1000;q.y=Math.round((q.y+dy)*1000)/1000}sh.ov={w:nw,h:nh};
+      /* the cut dots keep at least 5 mm of sheet outside them: the sheet grows back on a side where a dot came closer */
+      try{const M=mkOf(sh);const bb=artBox(sh);if(M&&M.on&&bb){const d=+M.d||6,EDGE=5;let eL=0,eT=0,eR=0,eB=0;
+        if(mkArt(M)){const g=(M.gap!=null&&M.gap!==''?+M.gap:5)+d/2;eL=EDGE-(bb.x0-g-d/2);eT=EDGE-(bb.y0-g-d/2);eR=EDGE-(nw-(bb.x1+g)-d/2);eB=EDGE-(nh-(bb.y1+g)-d/2)}
+        else{const need=(+M.o||0)+d/2+(+M.clear||0);eL=need-bb.x0;eT=need-bb.y0;eR=need-(nw-bb.x1);eB=need-(nh-bb.y1)}
+        eL=Math.max(0,Math.ceil(eL));eT=Math.max(0,Math.ceil(eT));eR=Math.max(0,Math.ceil(eR));eB=Math.max(0,Math.ceil(eB));
+        if(eL||eT||eR||eB){let w2=nw+eL+eR,h2=nh+eT+eB,sx=eL,sy=eT;if(w2>cw){sx+=(cw-w2)/2;w2=cw}if(h2>chh){sy+=(chh-h2)/2;h2=chh}
+          for(const q of sh.placements){q.x=Math.round((q.x+sx)*1000)/1000;q.y=Math.round((q.y+sy)*1000)/1000}sh.ov={w:w2,h:h2}}}}catch(e){}}
     renderAll();if(typeof scheduleSave==='function')scheduleSave()}
   if(r.ok&&st.orderNo){const base=String(st.orderNo).trim().replace(/^SO/i,'');const want=base+'_tor_poly04-'+(st.mode==='jumper'?'jumper':'pas');
     /* the build replaces the whole layout, so the job gets the order's name every time */
