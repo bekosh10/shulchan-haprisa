@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>שולחן הפריסה</title>
-<meta name="app-version" content="317">
+<meta name="app-version" content="318">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&display=swap">
@@ -1200,7 +1200,9 @@ function viewArea(sh){const a=areaOf(sh);if(mediaOf(sh).type==='roll'){const{H}=
 function mkArt(M){return(M.ref||'art')!=='edge'}
 function artBox(sh){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of sh.placements){if(!itemById(p.iid))continue;const f=foot(p);x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x+f.fw);y1=Math.max(y1,p.y+f.fh)}return x0<Infinity?{x0,y0,x1,y1}:null}
 /* dot centres: from the sheet edge (o), or hugging the bounding box of all the artwork (gap between the art and the dot edge) */
-function markRect(W,H,M,bb){const o=M.o;if(!mkArt(M)||!bb)return{L:o,T:o,R:W-o,B:H-o};const g=(M.gap!=null&&M.gap!==''?+M.gap:5)+M.d/2;const mn=M.d/2+1;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* inx: the dots moved in from the left and right ends of their rows (mm), e.g. Tor Gibs sheets */
+function markRect(W,H,M,bb){const q=markRect0(W,H,M,bb);const ix=+M.inx||0;if(ix>0&&q.R-q.L>2*ix){q.L+=ix;q.R-=ix}return q}
+function markRect0(W,H,M,bb){const o=M.o;if(!mkArt(M)||!bb)return{L:o,T:o,R:W-o,B:H-o};const g=(M.gap!=null&&M.gap!==''?+M.gap:5)+M.d/2;const mn=M.d/2+1;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   return{L:cl(bb.x0-g,mn,W-mn),T:cl(bb.y0-g,mn,H-mn),R:cl(bb.x1+g,mn,W-mn),B:cl(bb.y1+g,mn,H-mn)}}
 function markPts(W,H,M,bb){M=M||S.marks;const f=M.f;const Q=markRect(W,H,M,bb);const pts=[[Q.L,Q.T],[Q.R,Q.T],[Q.L,Q.B],[Q.R,Q.B]];if(M.fifth!==false){const c=M.corner||'BR';const cx=c[1]==='L'?Q.L:Q.R,cy=c[0]==='T'?Q.T:Q.B;const sx=c[1]==='L'?1:-1,sy=c[0]==='T'?1:-1;pts.push(M.dir==='v'?[cx,cy+sy*f]:[cx+sx*f,cy])}
   const dmax=+M.dist||0;if(dmax>0){const along=(a,b,fix,horiz)=>{const L=b-a;const n=Math.ceil(L/dmax);for(let k=1;k<n;k++){const v=a+L*k/n;pts.push(horiz?[v,fix]:[fix,v])}};along(Q.L,Q.R,Q.T,true);along(Q.L,Q.R,Q.B,true);along(Q.T,Q.B,Q.L,false);along(Q.T,Q.B,Q.R,false)}
@@ -3856,6 +3858,8 @@ function tgBuild(st,cfg){if(!st.mode)return tgBuildAll(st,cfg);
         eL=Math.max(0,Math.ceil(eL));eT=Math.max(0,Math.ceil(eT));eR=Math.max(0,Math.ceil(eR));eB=Math.max(0,Math.ceil(eB));
         if(eL||eT||eR||eB){let w2=nw+eL+eR,h2=nh+eT+eB,sx=eL,sy=eT;if(w2>cw){sx+=(cw-w2)/2;w2=cw}if(h2>chh){sy+=(chh-h2)/2;h2=chh}
           for(const q of sh.placements){q.x=Math.round((q.x+sx)*1000)/1000;q.y=Math.round((q.y+sy)*1000)/1000}sh.ov={w:w2,h:h2}}}}catch(e){}}
+    /* the cut dots sit 5 cm in from the left and right of the sheet's graphics */
+    for(const sh of S.sheets)if(sh.placements.length)sh.dotsOv=Object.assign({},sh.dotsOv||{},{inx:50});
     renderAll();if(typeof scheduleSave==='function')scheduleSave()}
   if(r.ok&&st.orderNo){const base=String(st.orderNo).trim().replace(/^SO/i,'');const want=base+'_tor_poly04-'+(st.mode==='jumper'?'jumper':'pas');
     /* the build replaces the whole layout, so the job gets the order's name every time */
